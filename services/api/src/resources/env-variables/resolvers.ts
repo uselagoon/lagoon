@@ -7,6 +7,7 @@ import { Helpers as projectHelpers } from '../project/helpers';
 import { Helpers as orgHelpers } from '../organization/helpers';
 import { AuditType } from '@lagoon/commons/dist/types';
 import { AuditLog, AuditResource } from '../audit/types';
+import { encryptValue, decryptRows } from './crypto';
 import {logger} from "../../loggers/logger";
 
 export enum EnvVarType {
@@ -36,12 +37,12 @@ const getEnvVarType = (envVars: {
 export const getEnvVarsByOrganizationId: ResolverFn = async (
   { id: oid },
   _,
-  { sqlClientPool, hasPermission },
+  { sqlClientPool, hasPermission, legacyGrant },
 ) => {
   await hasPermission('organization', 'viewEnvVar', {
     organization: oid,
   });
-  const rows = await query(sqlClientPool, Sql.selectEnvVarsByOrgId(oid));
+  const rows = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByOrgId(oid)), !!legacyGrant);
 
   return rows;
 };
@@ -49,7 +50,7 @@ export const getEnvVarsByOrganizationId: ResolverFn = async (
 export const getEnvVarsByProjectId: ResolverFn = async (
   { id: pid },
   args,
-  { sqlClientPool, hasPermission, adminScopes },
+  { sqlClientPool, hasPermission, adminScopes, legacyGrant },
   info
 ) => {
   // if the user is not a platform owner or viewer, then perform normal permission check
@@ -59,10 +60,7 @@ export const getEnvVarsByProjectId: ResolverFn = async (
       await hasPermission('env_var', 'project:viewValue', {
         project: pid
       });
-      const rows = await query(
-        sqlClientPool,
-        Sql.selectEnvVarsByProjectId(pid)
-      );
+      const rows = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByProjectId(pid)), !!legacyGrant);
 
       return rows;
     } else {
@@ -77,10 +75,7 @@ export const getEnvVarsByProjectId: ResolverFn = async (
       return rows;
     }
   } else {
-    const rows = await query(
-      sqlClientPool,
-      Sql.selectEnvVarsByProjectId(pid)
-    );
+    const rows = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByProjectId(pid)), !!legacyGrant);
 
     return rows;
   }
@@ -89,7 +84,7 @@ export const getEnvVarsByProjectId: ResolverFn = async (
 export const getEnvVarsByEnvironmentId: ResolverFn = async (
   { id: eid },
   args,
-  { sqlClientPool, hasPermission, adminScopes },
+  { sqlClientPool, hasPermission, adminScopes, legacyGrant },
   info
 ) => {
   const environment = await environmentHelpers(
@@ -108,10 +103,7 @@ export const getEnvVarsByEnvironmentId: ResolverFn = async (
         }
       );
 
-      const rows = await query(
-        sqlClientPool,
-        Sql.selectEnvVarsByEnvironmentId(eid)
-      );
+      const rows = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByEnvironmentId(eid)), !!legacyGrant);
 
       return rows;
     } else {
@@ -130,10 +122,7 @@ export const getEnvVarsByEnvironmentId: ResolverFn = async (
       return rows;
     }
   } else {
-    const rows = await query(
-      sqlClientPool,
-      Sql.selectEnvVarsByEnvironmentId(eid)
-    );
+    const rows = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByEnvironmentId(eid)), !!legacyGrant);
 
     return rows;
   }
@@ -318,6 +307,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
       name,
       scope,
       value,
+      hidden,
     },
   },
   { sqlClientPool, hasPermission, userActivityLogger, adminScopes },
@@ -362,7 +352,8 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
     orgId = org.id;
     updateData = {
       name: envVarName,
-      value,
+      value: encryptValue(value, !!hidden),
+      hidden: !!hidden,
       scope,
       organization: org.id,
     };
@@ -387,7 +378,8 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
       }
       updateData = {
         name: envVarName,
-        value,
+        value: encryptValue(value, !!hidden),
+        hidden: !!hidden,
         scope,
         project: project.id,
       };
@@ -417,10 +409,30 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
       }
       updateData = {
         name: envVarName,
-        value,
+        value: encryptValue(value, !!hidden),
+        hidden: !!hidden,
         scope,
         environment: environment.id,
       };
+    }
+  }
+
+  let existingSql: string | undefined;
+  if (updateData['organization']) {
+    existingSql = Sql.selectEnvVarByNameAndOrgId(envVarName, updateData['organization']);
+  } else if (updateData['environment']) {
+    existingSql = Sql.selectEnvVarByNameAndEnvironmentId(envVarName, updateData['environment']);
+  } else if (updateData['project']) {
+    existingSql = Sql.selectEnvVarByNameAndProjectId(envVarName, updateData['project']);
+  }
+  if (existingSql) {
+    const existingRows = await query(sqlClientPool, existingSql);
+    if (existingRows.some((row) => row.hidden)) {
+      if (hidden === false) {
+        throw new Error(`Variable "${envVarName}" is hidden and cannot be unhidden.`);
+      }
+      updateData['hidden'] = true;
+      updateData['value'] = encryptValue(value, true);
     }
   }
 
@@ -439,7 +451,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
 
   const { insertId } = await query(sqlClientPool, createOrUpdateSql);
 
-  const rows = await query(sqlClientPool, Sql.selectEnvVariable(insertId));
+  const rows = decryptRows(await query(sqlClientPool, Sql.selectEnvVariable(insertId)), false);
 
   const auditLog: AuditLog = {
     resource: resource,
@@ -473,7 +485,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
 export const getEnvVariablesByProjectEnvironmentName: ResolverFn = async (
   root,
   { input: { project: projectName, environment: environmentName } },
-  { sqlClientPool, hasPermission, userActivityLogger, adminScopes },
+  { sqlClientPool, hasPermission, userActivityLogger, adminScopes, legacyGrant },
   info
 ) => {
   const index = info.fieldNodes[0].selectionSet.selections.findIndex(item => item.name.value === "value");
@@ -500,10 +512,7 @@ export const getEnvVariablesByProjectEnvironmentName: ResolverFn = async (
           }
         );
 
-        const environmentVariables = await query(
-          sqlClientPool,
-          Sql.selectEnvVarsByEnvironmentId(environment.id)
-        );
+        const environmentVariables = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByEnvironmentId(environment.id)), !!legacyGrant);
         return environmentVariables
 
       } else {
@@ -522,10 +531,7 @@ export const getEnvVariablesByProjectEnvironmentName: ResolverFn = async (
         return environmentVariables
       }
     } else {
-      const environmentVariables = await query(
-        sqlClientPool,
-        Sql.selectEnvVarsByEnvironmentId(environment.id)
-      );
+      const environmentVariables = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByEnvironmentId(environment.id)), !!legacyGrant);
       return environmentVariables
     }
   } else if (projectName) {
@@ -536,10 +542,7 @@ export const getEnvVariablesByProjectEnvironmentName: ResolverFn = async (
         await hasPermission('env_var', 'project:viewValue', {
           project: project.id
         });
-        const projectVariables = await query(
-          sqlClientPool,
-          Sql.selectEnvVarsByProjectId(project.id)
-        );
+        const projectVariables = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByProjectId(project.id)), !!legacyGrant);
         return projectVariables
 
       } else {
@@ -553,10 +556,7 @@ export const getEnvVariablesByProjectEnvironmentName: ResolverFn = async (
         return projectVariables
       }
     } else {
-      const projectVariables = await query(
-        sqlClientPool,
-        Sql.selectEnvVarsByProjectId(project.id)
-      );
+      const projectVariables = decryptRows(await query(sqlClientPool, Sql.selectEnvVarsByProjectId(project.id)), !!legacyGrant);
       return projectVariables
     }
   }
@@ -594,18 +594,23 @@ const addEnvVariableToProject = async (
   // check if project has restriction
   await projectHelpers(sqlClientPool).hasProjectRestriction('no_project_variables', typeId, adminScopes)
 
+  const existingRows = await query(sqlClientPool, Sql.selectEnvVarByNameAndProjectId(name, typeId));
+  if (existingRows.some((row) => row.hidden)) {
+    throw new Error(`Variable "${name}" is hidden and cannot be changed.`);
+  }
+
   const { insertId } = await query(
     sqlClientPool,
     Sql.insertEnvVariable({
       id,
       name,
-      value,
+      value: encryptValue(value),
       scope,
       project: typeId
     })
   );
 
-  const rows = await query(sqlClientPool, Sql.selectEnvVariable(insertId));
+  const rows = decryptRows(await query(sqlClientPool, Sql.selectEnvVariable(insertId)), false);
 
   const auditLog: AuditLog = {
     resource: {
@@ -658,18 +663,23 @@ const addEnvVariableToEnvironment = async (
   // check if project has restriction
   await projectHelpers(sqlClientPool).hasProjectRestriction('no_environment_variables', environment.project, adminScopes)
 
+  const existingRows = await query(sqlClientPool, Sql.selectEnvVarByNameAndEnvironmentId(name, typeId));
+  if (existingRows.some((row) => row.hidden)) {
+    throw new Error(`Variable "${name}" is hidden and cannot be changed.`);
+  }
+
   const { insertId } = await query(
     sqlClientPool,
     Sql.insertEnvVariable({
       id,
       name,
-      value,
+      value: encryptValue(value),
       scope,
       environment: typeId
     })
   );
 
-  const rows = await query(sqlClientPool, Sql.selectEnvVariable(insertId));
+  const rows = decryptRows(await query(sqlClientPool, Sql.selectEnvVariable(insertId)), false);
 
   const auditLog: AuditLog = {
     resource: {
