@@ -1,4 +1,5 @@
 import { has } from 'ramda';
+import { observePublish } from '../util/publishObserver';
 import { ChannelWrapper, connect } from 'amqp-connection-manager';
 import { logger } from './local-logger';
 import { levels } from './';
@@ -66,7 +67,9 @@ export async function sendToLagoonLogs(
       persistent: true,
       appId: packageName
     };
-    await channelWrapperLogs.publish('lagoon-logs', '', buffer, options);
+    await observePublish('lagoon-logs', () =>
+      channelWrapperLogs.publish('lagoon-logs', '', buffer, options)
+    );
 
     if (has(severity, levels)) {
       logger.log(severity, `lagoon-logs: Send to lagoon-logs: ${message}`);

@@ -20,6 +20,7 @@ const http = require('http')
 const https = require('https')
 const crypto = require('crypto')
 const querystring = require('querystring')
+const { startKeycloakRequest, outcomeFromStatus } = require('../metrics')
 
 const Grant = require('keycloak-connect/middleware/auth-utils/grant')
 const Token = require('keycloak-connect/middleware/auth-utils/token')
@@ -516,6 +517,10 @@ const postOptions = (manager, path) => {
 }
 
 const fetch = (manager, handler, options, params) => {
+  const operation = (options.path || '').includes('/introspect')
+    ? 'introspect'
+    : (typeof params === 'object' && params.grant_type) || 'token'
+  const done = startKeycloakRequest('grant', operation)
   return new Promise((resolve, reject) => {
     const data = (typeof params === 'string' ? params : querystring.stringify(params))
     options.headers['Content-Length'] = data.length
@@ -524,6 +529,7 @@ const fetch = (manager, handler, options, params) => {
       let json = ''
       response.on('data', (d) => (json += d.toString()))
       response.on('end', () => {
+        done(outcomeFromStatus(response.statusCode))
         if (response.statusCode < 200 || response.statusCode > 299) {
           response.destroy()
           return reject(new Error(response.statusCode + ':' + http.STATUS_CODES[response.statusCode] + ':' + json))
@@ -533,7 +539,10 @@ const fetch = (manager, handler, options, params) => {
     })
 
     req.write(data)
-    req.on('error', reject)
+    req.on('error', (err) => {
+      done('network_error')
+      reject(err)
+    })
     req.end()
   })
 }

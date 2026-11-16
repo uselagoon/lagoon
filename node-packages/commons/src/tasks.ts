@@ -26,6 +26,10 @@ import { encodeJSONBase64, toNumber } from './util/func';
 import { getConfigFromEnv } from './util/config';
 import { hasEnvVar, getEnvVarValue } from './util/lagoon';
 
+import { observePublish, setPublishObserver as setObserver } from './util/publishObserver';
+
+export const setPublishObserver = setObserver;
+
 interface MessageConsumer {
   (msg: ConsumeMessage): Promise<void>;
 }
@@ -131,10 +135,12 @@ export const initSendToLagoonActions = function() {
   ): Promise<string> => {
     try {
       const buffer = Buffer.from(JSON.stringify(payload));
-      await channelWrapperTasks.publish('lagoon-actions', '', buffer, {
-        persistent: true,
-        appId: task
-      });
+      await observePublish('lagoon-actions', () =>
+        channelWrapperTasks.publish('lagoon-actions', '', buffer, {
+          persistent: true,
+          appId: task
+        })
+      );
       logger.debug(
         `lagoon-actions: Successfully created action '${task}'`,
         payload
@@ -210,9 +216,11 @@ export const initSendToLagoonTasks = function() {
   ): Promise<string> => {
     try {
       const buffer = Buffer.from(JSON.stringify(payload));
-      await channelWrapperTasks.publish('lagoon-tasks', task, buffer, {
-        persistent: true
-      });
+      await observePublish('lagoon-tasks', () =>
+        channelWrapperTasks.publish('lagoon-tasks', task, buffer, {
+          persistent: true
+        })
+      );
       logger.debug(
         `lagoon-tasks: Successfully created task '${task}'`,
         payload

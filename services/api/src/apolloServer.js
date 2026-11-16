@@ -20,6 +20,7 @@ const esClient = require('./clients/esClient');
 const { getKeycloakAdminClient } = require('./clients/keycloak-admin');
 const { logger } = require('./loggers/logger');
 const { userActivityLogger } = require('./loggers/userActivityLogger');
+const { metricsPlugin } = require('./metrics');
 const typeDefs = require('./typeDefs');
 const getResolvers = require('./resolvers');
 const { keycloakGrantManager } = require('./clients/keycloakClient');
@@ -228,6 +229,7 @@ async function initCheck() {
       };
     },
     plugins: [
+      metricsPlugin,
       // newrelic instrumentation plugin. Based heavily on https://github.com/essaji/apollo-newrelic-extension-plus
       {
         requestDidStart({ request }) {

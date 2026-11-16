@@ -3,6 +3,15 @@ import util from 'util';
 import { logger } from './loggers/logger';
 import { toNumber } from './util/func';
 import { getConfigFromEnv } from './util/config';
+import {
+  startMetricsServer,
+  instrumentKeycloakAdminFetch,
+  authFailuresTotal,
+  subscriptionsTotal,
+  wsConnectionsActive,
+  wsConnectionsTotal,
+  getUser
+} from './metrics';
 import { app, configureApp } from './app';
 import { getSchema, getGrantOrLegacyCredsFromToken } from './apolloServer';
 import { getKeycloakAdminClient } from './clients/keycloak-admin';
@@ -11,7 +20,7 @@ import { esClient } from './clients/esClient';
 import { User } from './models/user';
 import { Group } from './models/group';
 import { Environment } from './models/environment';
-import { keycloakGrantManager } from './clients/keycloakClient';
+import { keycloakGrantManager, config as keycloakConfig } from './clients/keycloakClient';
 import { keycloakHasPermission, legacyHasPermission } from './util/auth';
 import R from 'ramda';
 import { AuthenticationError } from 'apollo-server-express';
@@ -34,6 +43,7 @@ export const createServer = async () => {
 
       if (!authHeader) {
         logger.error('SSE: No authorization header');
+        authFailuresTotal.inc({ transport: 'sse', auth_type: 'none', reason: 'missing_token' });
         throw new AuthenticationError('Auth token missing.');
       }
 
@@ -45,6 +55,7 @@ export const createServer = async () => {
         return true; // just signal success; data is on the request
       } catch (e) {
         logger.error(`SSE auth failed: ${e.message}`);
+        authFailuresTotal.inc({ transport: 'sse', auth_type: 'none', reason: 'invalid_token' });
         throw new AuthenticationError('Auth token invalid.');
       }
     },
@@ -97,6 +108,9 @@ export const createServer = async () => {
         platformOwner,
         platformViewer
       });
+
+      const sseUser = getUser({ keycloakGrant, legacyGrant });
+      subscriptionsTotal.inc({ transport: 'sse', user: sseUser.user, auth_type: sseUser.authType });
 
       return {
         keycloakAdminClient,
@@ -196,6 +210,7 @@ try {
           }
         } catch (e) {
           logger.error(`WebSocket auth failed: ${e.message}`);
+          authFailuresTotal.inc({ transport: 'ws', auth_type: 'none', reason: 'invalid_token' });
         }
 
         const keycloakAdminClient = await getKeycloakAdminClient();
@@ -236,6 +251,9 @@ try {
           ? keycloakHasPermission(keycloakGrant, modelClients, serviceAccount, currentUser, groupRoleProjectIds)
           : legacyHasPermission(legacyGrant);
 
+        const wsUser = getUser({ keycloakGrant, legacyGrant });
+        subscriptionsTotal.inc({ transport: 'ws', user: wsUser.user, auth_type: wsUser.authType });
+
         return {
           keycloakAdminClient,
           sqlClientPool,
@@ -255,6 +273,7 @@ try {
         const token = R.prop('authToken', ctx.connectionParams);
         if (!token) {
           logger.error('WebSocket onConnect: No auth token found in connection parameters');
+          authFailuresTotal.inc({ transport: 'ws', auth_type: 'none', reason: 'missing_token' });
           throw new AuthenticationError('Auth token missing.');
         }
 
@@ -323,8 +342,13 @@ try {
             platformViewer: context.adminScopes.platformViewer
           });
 
+          const connectedUser = getUser(context);
+          wsConnectionsTotal.inc({ user: connectedUser.user, auth_type: connectedUser.authType });
+          wsConnectionsActive.inc();
+
           return context;
         } catch (err) {
+          authFailuresTotal.inc({ transport: 'ws', auth_type: 'none', reason: 'invalid_token' });
           logger.error('WebSocket onConnect: Authentication error.', { error: err.message, stack: err.stack });
           throw err;
         }
@@ -350,6 +374,7 @@ try {
       },
       onDisconnect: (ctx: any, code, reason) => {
         logger.verbose('WebSocket disconnected');
+        wsConnectionsActive.dec();
       },
     },
     wsServer
@@ -366,7 +391,9 @@ try {
   await setupGraphQLModules();
 
   const listen = util.promisify(server.listen).bind(server);
+  instrumentKeycloakAdminFetch(keycloakConfig.origin);
   await listen(port);
+  startMetricsServer();
 
   logger.info(`API is ready on port ${port.toString()}`);
 

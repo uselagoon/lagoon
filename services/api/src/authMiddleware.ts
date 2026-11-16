@@ -7,6 +7,7 @@ import {
   getGrantForKeycloakToken,
   getCredentialsForLegacyToken
 } from './util/auth';
+import { authFailuresTotal } from './metrics';
 import { userActivityLogger } from './loggers/userActivityLogger';
 const { getClientIp } = require('@supercharge/request-ip');
 
@@ -53,6 +54,7 @@ const authenticateJWT = async (
   const token = getBearerTokenFromHeader(req.get('Authorization'));
 
   if (token === null) {
+    authFailuresTotal.inc({ transport: 'http', auth_type: 'none', reason: 'missing_token' });
     res
       .status(401)
       .send({ errors: [{ message: 'Unauthorized - Bearer token required' }] });
@@ -62,6 +64,7 @@ const authenticateJWT = async (
   // Fail early if the JWT data isn't valid
   const decodedToken = decode(token, { json: true, complete: true });
   if (decodedToken === null) {
+    authFailuresTotal.inc({ transport: 'http', auth_type: 'none', reason: 'malformed_token' });
     res.status(401).send({
       errors: [{ message: 'Unauthorized - Bearer token malformed' }]
     });
@@ -88,6 +91,7 @@ const authenticateJWT = async (
 
       return next();
     } catch (e) {
+      authFailuresTotal.inc({ transport: 'http', auth_type: 'legacy', reason: 'invalid_token' });
       res.status(401).send({
         errors: [
           { message: `Unauthorized - Legacy token invalid: ${e.message}` }
@@ -119,6 +123,7 @@ const authenticateJWT = async (
 
       return next();
     } catch (e) {
+      authFailuresTotal.inc({ transport: 'http', auth_type: 'keycloak', reason: 'invalid_token' });
       res.status(401).send({
         errors: [
           { message: `Unauthorized - Keycloak token invalid: ${e.message}` }
@@ -127,6 +132,7 @@ const authenticateJWT = async (
       return;
     }
   } else {
+    authFailuresTotal.inc({ transport: 'http', auth_type: 'none', reason: 'unrecognized_token' });
     res.status(401).send({
       errors: [{ message: `Unauthorized - Bearer token unrecognized` }]
     });
