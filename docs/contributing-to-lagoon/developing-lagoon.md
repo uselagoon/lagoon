@@ -10,7 +10,7 @@ Development of Lagoon locally can now be performed on a local Kubernetes cluster
     * On macOS, the cluster's addresses are only reachable through a tunnel into the Docker VM. See [MacOS Docker Networking](#macos-docker-networking).
     * Production clusters usually run on amd64, so some behaviour can differ from what you see locally.
 
-    See https://github.com/uselagoon/lagoon/issues/3189 for the background.
+    See [https://github.com/uselagoon/lagoon/issues/3189](https://github.com/uselagoon/lagoon/issues/3189) for the background.
 
 ## Required command line tools
 
