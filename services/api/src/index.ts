@@ -5,11 +5,14 @@ import {
   initSendToLagoonTasks,
   initSendToLagoonActions
 } from '@lagoon/commons/dist/tasks';
+import { setPublishObserver } from '@lagoon/commons/dist/util/publishObserver';
 import { waitForKeycloak } from './util/waitForKeycloak';
 import { envHasConfig } from './util/config';
 import { logger } from './loggers/logger';
 import { createServer } from './server';
+import { observeRabbitPublish } from './metrics';
 
+setPublishObserver(observeRabbitPublish);
 initSendToLagoonLogs();
 initSendToLagoonTasks();
 initSendToLagoonActions();

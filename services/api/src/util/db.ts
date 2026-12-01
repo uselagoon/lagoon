@@ -4,6 +4,7 @@ import * as R from 'ramda';
 import { Pool, Connection } from 'mariadb';
 import { notArray } from '../util/func';
 import snakecase from './snakeCase';
+import { dbQueriesTotal, dbQueryDuration } from '../metrics';
 
 export const knex = require('knex')({
   client: 'mysql2',
@@ -70,15 +71,27 @@ export const query = async (
   values: Object | any[] = {}
 ): Promise<any> => {
   const preparedValues = R.when(notArray, snakecaseKeys);
-  const rows = await conn.query(
-    {
-      dateStrings: true,
-      namedPlaceholders: notArray(values),
-      rowsAsArray: false,
-      sql
-    },
-    preparedValues(values)
-  );
+  const statement = (sql.trimStart().split(/\s+/, 1)[0] || 'other').toLowerCase();
+  const operation = ['select', 'insert', 'update', 'delete'].includes(statement) ? statement : 'other';
+  const stop = dbQueryDuration.startTimer({ operation });
+  let rows;
+  try {
+    rows = await conn.query(
+      {
+        dateStrings: true,
+        namedPlaceholders: notArray(values),
+        rowsAsArray: false,
+        sql
+      },
+      preparedValues(values)
+    );
+  } catch (err) {
+    stop();
+    dbQueriesTotal.inc({ operation, status: 'error' });
+    throw err;
+  }
+  stop();
+  dbQueriesTotal.inc({ operation, status: 'success' });
   return R.length(rows) > 0 ? R.map(camelcaseKeys, rows) : rows;
 };
 

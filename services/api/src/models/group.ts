@@ -20,6 +20,7 @@ import {
 import { Helpers as projectHelpers } from '../resources/project/helpers';
 import { Helpers as groupHelpers } from '../resources/group/helpers';
 import { sqlClientPool } from '../clients/sqlClient';
+import { cacheRequestsTotal } from '../metrics';
 
 interface KeycloakLagoonGroupAttributes {
   type?: string[];
@@ -1054,8 +1055,10 @@ export const Group = (clients: {
   const getGroupCacheByName = async (name: string): Promise<Group | null> => {
     try {
       const groupId = await get(`cache:keycloak:group-id:${name}`);
+      cacheRequestsTotal.inc({ cache: 'redis_group_name', result: groupId ? 'hit' : 'miss' });
       return groupId ? await getGroupCacheById(groupId) : null;
     } catch (err: unknown) {
+      cacheRequestsTotal.inc({ cache: 'redis_group_name', result: 'error' });
       logger.info(`Error loading group cache by name: ${getErrorMessage(err)}`);
 
       return null;
@@ -1065,6 +1068,7 @@ export const Group = (clients: {
   const getGroupCacheById = async (groupId: string): Promise<Group | null> => {
     try {
       let data = await get(`cache:keycloak:group:${groupId}`);
+      cacheRequestsTotal.inc({ cache: 'redis_group_id', result: data ? 'hit' : 'miss' });
 
       if (!data) {
         return null;
@@ -1072,6 +1076,7 @@ export const Group = (clients: {
 
       return decodeJSONBase64(data);
     } catch (err: unknown) {
+      cacheRequestsTotal.inc({ cache: 'redis_group_id', result: 'error' });
       logger.info(`Error loading group cache by id: ${getErrorMessage(err)}`);
 
       return null;
@@ -1101,6 +1106,7 @@ export const Group = (clients: {
   ): Promise<GroupMembership[]> => {
     try {
       let data = await get(`cache:keycloak:group-members:${groupId}`);
+      cacheRequestsTotal.inc({ cache: 'redis_group_members', result: data ? 'hit' : 'miss' });
 
       if (!data) {
         return [];
@@ -1108,6 +1114,7 @@ export const Group = (clients: {
 
       return decodeJSONBase64(data);
     } catch (err: unknown) {
+      cacheRequestsTotal.inc({ cache: 'redis_group_members', result: 'error' });
       logger.info(`Error loading group members cache: ${getErrorMessage(err)}`);
 
       return [];
