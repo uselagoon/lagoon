@@ -429,7 +429,6 @@
           "attributes": {}
         }
       ],
-      "lagoon-ui": [],
       "lagoon-cli": [],
       "lagoon-ui-oidc": [],
       "service-api": []
@@ -3585,89 +3584,6 @@
             "claim.name": "clientHost",
             "jsonType.label": "String"
           }
-        }
-      ],
-      "defaultClientScopes": [
-        "web-origins",
-        "roles",
-        "profile",
-        "email"
-      ],
-      "optionalClientScopes": [
-        "address",
-        "phone",
-        "offline_access",
-        "microprofile-jwt"
-      ]
-    },
-    {
-      "clientId": "lagoon-ui",
-      "surrogateAuthRequired": false,
-      "enabled": true,
-      "alwaysDisplayInConsole": false,
-      "clientAuthenticatorType": "client-secret",
-      "redirectUris": [
-        "*"
-      ],
-      "webOrigins": [
-        "*"
-      ],
-      "notBefore": 0,
-      "bearerOnly": false,
-      "consentRequired": false,
-      "standardFlowEnabled": true,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": false,
-      "publicClient": true,
-      "frontchannelLogout": false,
-      "protocol": "openid-connect",
-      "attributes": {},
-      "authenticationFlowBindingOverrides": {},
-      "fullScopeAllowed": true,
-      "nodeReRegistrationTimeout": -1,
-      "protocolMappers": [
-        {
-          "name": "Lagoon User ID",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "consentRequired": false,
-          "config": {
-            "userinfo.token.claim": "true",
-            "user.attribute": "lagoon-uid",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "lagoon.user_id",
-            "jsonType.label": "int"
-          }
-        },
-        {
-            "name": "Impersonator User ID",
-            "protocol": "openid-connect",
-            "protocolMapper": "oidc-usersessionmodel-note-mapper",
-            "consentRequired": false,
-            "config": {
-                "user.session.note": "IMPERSONATOR_ID",
-                "introspection.token.claim": "true",
-                "id.token.claim": "true",
-                "access.token.claim": "true",
-                "claim.name": "impersonator.id",
-                "jsonType.label": "String"
-            }
-        },
-        {
-            "name": "Impersonator Username",
-            "protocol": "openid-connect",
-            "protocolMapper": "oidc-usersessionmodel-note-mapper",
-            "consentRequired": false,
-            "config": {
-                "user.session.note": "IMPERSONATOR_USERNAME",
-                "introspection.token.claim": "true",
-                "id.token.claim": "true",
-                "access.token.claim": "true",
-                "claim.name": "impersonator.username",
-                "jsonType.label": "String"
-            }
         }
       ],
       "defaultClientScopes": [

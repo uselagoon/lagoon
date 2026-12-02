@@ -67,13 +67,6 @@ function configure_lagoon_realm {
             /opt/keycloak/bin/kcadm.sh create roles --config $CONFIG_PATH -r ${KEYCLOAK_REALM:-master} -s name=${role}
         done
     fi
-    # Configure keycloak for ui
-    echo Creating client lagoon-ui
-    echo '{"clientId": "lagoon-ui", "publicClient": true, "webOrigins": ["*"], "redirectUris": ["*"]}' | /opt/keycloak/bin/kcadm.sh create clients --config $CONFIG_PATH -r ${KEYCLOAK_REALM:-master} -f -
-    echo Creating mapper for lagoon-ui "lagoon-uid"
-    CLIENT_ID=$(/opt/keycloak/bin/kcadm.sh get  -r lagoon clients?clientId=lagoon-ui --config $CONFIG_PATH | jq -r '.[0]["id"]')
-    echo '{"protocol":"openid-connect","config":{"id.token.claim":"true","access.token.claim":"true","userinfo.token.claim":"true","user.attribute":"lagoon-uid","claim.name":"lagoon.user_id","jsonType.label":"int","multivalued":""},"name":"Lagoon User ID","protocolMapper":"oidc-usermodel-attribute-mapper"}' | /opt/keycloak/bin/kcadm.sh create -r ${KEYCLOAK_REALM:-master} clients/$CLIENT_ID/protocol-mappers/models --config $CONFIG_PATH -f -
-
     # don't use KEYCLOAK_REALM_SETTINGS, use the 'configure_realm_settings' way to pass values from a file (inject by configmap/volume mount)
     if [ "$KEYCLOAK_REALM_SETTINGS" ]; then
         echo Applying extra Realm settings
@@ -125,25 +118,6 @@ function configure_realm_settings {
     /opt/keycloak/bin/kcadm.sh update realms/lagoon --config $CONFIG_PATH -f /lagoon/keycloak/keycloak-realm-settings.json
   fi
 
-}
-
-function configure_lagoon_redirect_uris {
-  # this will always run, and will always ensure that the redirect uris are up to date
-  # changes to redirect uris should be made via the chart/envvars
-  # the value of this variable is a comma separated list of redirect uris
-  # eg KEYCLOAK_LAGOON_UI_CLIENT_REDIRECT_URIS="http://localhost:8888/redirect1,http://localhost:8888/redirect2"
-  #
-  if [ "$KEYCLOAK_LAGOON_UI_CLIENT_REDIRECT_URIS" != "" ]; then
-    echo "Updating lagoon-ui redirect URIs"
-    redirect_uris=$(echo $KEYCLOAK_LAGOON_UI_CLIENT_REDIRECT_URIS | tr "," "\n")
-    update_redirect_uri="["
-    for addr in $redirect_uris;do
-        update_redirect_uri+="\"$addr\","
-    done
-    update_redirect_uri=$(echo $update_redirect_uri | sed 's/,*$//g')]
-    LAGOON_UI_CLIENT_ID=$( /opt/keycloak/bin/kcadm.sh get  -r lagoon clients?clientId=lagoon-ui --config $CONFIG_PATH | jq -r '.[0]["id"]')
-     /opt/keycloak/bin/kcadm.sh update clients/${LAGOON_UI_CLIENT_ID} -s redirectUris=$update_redirect_uri --config "$CONFIG_PATH" -r ${KEYCLOAK_REALM:-master}
-  fi
 }
 
 function configure_admin_api_client {
@@ -426,6 +400,18 @@ function add_project_clone_permissions {
 EOF
 }
 
+function remove_lagoon_ui_client {
+  local ui_client_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients?clientId=lagoon-ui --config $CONFIG_PATH | jq -r '.[0]["id"] // empty')
+
+  if [ -z "$ui_client_id" ]; then
+      echo "Client lagoon-ui already removed"
+      return 0
+  fi
+
+  echo Removing client lagoon-ui
+  /opt/keycloak/bin/kcadm.sh delete clients/$ui_client_id --config $CONFIG_PATH -r lagoon
+}
+
 ##################
 # Initialization #
 ##################
@@ -462,7 +448,6 @@ function configure_keycloak {
     configure_admin_email
     configure_smtp_settings
     configure_realm_settings
-    configure_lagoon_redirect_uris
     configure_admin_api_client
 
     check_migrations_version
@@ -472,6 +457,7 @@ function configure_keycloak {
     environment_service_idling_state_permissions
     add_org_keys
     add_project_clone_permissions
+    remove_lagoon_ui_client
 
     # always run last
     sync_client_secrets
