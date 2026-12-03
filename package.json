@@ -16,7 +16,7 @@
     "yarn-audit-fix": "^10.1.0"
   },
   "resolutions": {
-    "handlebars": "4.7.9"
+    "handlebars": "4.7.10"
   },
   "scripts": {
     "glow": "glow check"
