@@ -8,8 +8,8 @@ import (
 	"github.com/uselagoon/machinery/api/schema"
 )
 
-func (e *Events) HandlePull(gitType, event, uuid string, scmWebhook *scm.PullRequestHook) ([]Response, error) {
-	var projects []schema.Project
+func (e *Events) HandlePull(gitType, event, uuid string, verifiedProjects []lagoon.Project, scmWebhook *scm.PullRequestHook) ([]Response, error) {
+	var projects []lagoon.Project
 	var bulkID, bulkName string
 	var err error
 	matched := false
@@ -28,6 +28,9 @@ func (e *Events) HandlePull(gitType, event, uuid string, scmWebhook *scm.PullReq
 			return nil, err
 		}
 	}
+
+	projects = keepVerified(projects, verifiedProjects)
+
 	if len(projects) == 0 {
 		return nil, fmt.Errorf("no matching project found")
 	}

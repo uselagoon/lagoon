@@ -1,6 +1,6 @@
 - name: "{{ testname }} - POST bitbucket pull request closed webhook with pr number {{ git_pr_number }} repo {{ bitbucket_git_repo }} to {{ webhook_url }}"
   uri:
-    url: "{{ webhook_url }}"
+    url: "{{ webhook_url }}/?secret=fake-webhook-token"
     headers:
       X-Event-Key: pullrequest:fulfilled
       content-type: application/json

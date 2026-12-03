@@ -15,7 +15,7 @@ type DeployData struct {
 	SourceUser               string               `json:"sourceUser"`
 	SourceType               SourceType           `json:"sourceType"`
 	UnsafeEnvironmentName    string               `json:"unsafeEnvironmentName"`
-	Project                  schema.Project       `json:"project"`
+	Project                  Project              `json:"project"`
 	DeployTarget             schema.DeployTarget  `json:"deployTarget"`
 	GitSHA                   string               `json:"gitSha"`
 	DeployType               schema.DeployType    `json:"deployType"`
@@ -69,7 +69,7 @@ const (
 )
 
 type RouterPatternVariablesInput struct {
-	Project        schema.Project       `json:"project"`
+	Project        Project              `json:"project"`
 	Environment    schema.Environment   `json:"environment"`
 	DeployTarget   schema.DeployTarget  `json:"deployTarget"`
 	BulkID         string               `json:"bulkId,omitempty"`
@@ -95,4 +95,15 @@ type OrganizationKey struct {
 	Name       string `json:"name"`
 	PrivateKey string `json:"privateKey"`
 	PublicKey  string `json:"publicKey"`
+}
+
+type Project struct {
+	schema.Project
+	OrganizationDetails *Organization `json:"organizationDetails"`
+	WebhookToken        string        `json:"webhookToken"`
+}
+
+type Organization struct {
+	schema.Organization
+	WebhookToken string `json:"webhookToken"`
 }

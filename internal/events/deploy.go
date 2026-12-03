@@ -9,7 +9,7 @@ import (
 	"github.com/uselagoon/machinery/utils/namespace"
 )
 
-func (e *Events) CreateDeployTask(project schema.Project, deployData lagoon.DeployData) ([]byte, error) {
+func (e *Events) CreateDeployTask(project lagoon.Project, deployData lagoon.DeployData) ([]byte, error) {
 	environmentName := namespace.ShortenEnvironment(project.Name, namespace.MakeSafe(deployData.UnsafeEnvironmentName))
 	if project.OrganizationDetails != nil {
 		exists := false

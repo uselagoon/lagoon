@@ -4,14 +4,14 @@
             "completed": null,
             "created": "2025-08-06 01:01:11",
             "environment": {
-                "name": "promotedev"
+                "name": "pr-2"
             },
-            "id": 43,
-            "name": "lagoon-build-2ik1a",
+            "id": 42,
+            "name": "lagoon-build-uoYoh1",
             "remoteId": null,
             "started": null,
             "status": "new",
-            "uiLink": "https://ui.example.com/projects/demo-project1/demo-project1-promotedev/deployments/lagoon-build-2ik1a"
+            "uiLink": "https://ui.example.com/projects/demo-project1/demo-project1-pr-2/deployments/lagoon-build-uoYoh1"
         }
     }
 }

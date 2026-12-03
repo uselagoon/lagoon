@@ -426,6 +426,64 @@ function add_project_clone_permissions {
 EOF
 }
 
+function add_project_view_webhook_token_permission {
+  local api_client_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients?clientId=api --config $CONFIG_PATH | jq -r '.[0]["id"]')
+  local view_webhook_token=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/permission?name=View+Project+Webhook+Token --config $CONFIG_PATH)
+
+  if [ "$view_webhook_token" != "[ ]" ]; then
+      echo "Project webhook token permission already configured"
+      return 0
+  fi
+
+  echo adding viewWebhookToken scope to project resource
+
+  local project_resource_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/resource?name=project --config $CONFIG_PATH | jq -r '.[0]["_id"]')
+  local project_scopes=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/resource/$project_resource_id --config $CONFIG_PATH | jq -c '[.scopes[] | {name: .name}] + [{name: "viewWebhookToken"}] | unique_by(.name)')
+  /opt/keycloak/bin/kcadm.sh update clients/$api_client_id/authz/resource-server/resource/$project_resource_id --config $CONFIG_PATH -r lagoon -s "scopes=$project_scopes"
+
+  # Create "View Project Webhook Token" permission, same requirements as project update
+  /opt/keycloak/bin/kcadm.sh create clients/$api_client_id/authz/resource-server/permission/scope --config $CONFIG_PATH -r lagoon -f - <<EOF
+  {
+    "name": "View Project Webhook Token",
+    "type": "scope",
+    "logic": "POSITIVE",
+    "decisionStrategy": "UNANIMOUS",
+    "resources": ["project"],
+    "scopes": ["viewWebhookToken"],
+    "policies": ["[Lagoon] User has access to project","[Lagoon] Users role for project is Maintainer"]
+  }
+EOF
+}
+
+function add_organization_view_webhook_token_permission {
+  local api_client_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients?clientId=api --config $CONFIG_PATH | jq -r '.[0]["id"]')
+  local view_webhook_token=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/permission?name=View+Organization+Webhook+Token --config $CONFIG_PATH)
+
+  if [ "$view_webhook_token" != "[ ]" ]; then
+      echo "Organization webhook token permission already configured"
+      return 0
+  fi
+
+  echo adding viewWebhookToken scope to organization resource
+
+  local organization_resource_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/resource?name=organization --config $CONFIG_PATH | jq -r '.[0]["_id"]')
+  local organization_scopes=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/resource/$organization_resource_id --config $CONFIG_PATH | jq -c '[.scopes[] | {name: .name}] + [{name: "viewWebhookToken"}] | unique_by(.name)')
+  /opt/keycloak/bin/kcadm.sh update clients/$api_client_id/authz/resource-server/resource/$organization_resource_id --config $CONFIG_PATH -r lagoon -s "scopes=$organization_scopes"
+
+  # Create "View Organization Webhook Token" permission, same requirements as organization view
+  /opt/keycloak/bin/kcadm.sh create clients/$api_client_id/authz/resource-server/permission/scope --config $CONFIG_PATH -r lagoon -f - <<EOF
+  {
+    "name": "View Organization Webhook Token",
+    "type": "scope",
+    "logic": "POSITIVE",
+    "decisionStrategy": "AFFIRMATIVE",
+    "resources": ["organization"],
+    "scopes": ["viewWebhookToken"],
+    "policies": ["[Lagoon] User is admin of organization","[Lagoon] User is owner of organization","[Lagoon] Users role for realm is Platform Organization Owner","[Lagoon] Users role for realm is Platform Viewer","[Lagoon] Users role for realm is Platform Owner","[Lagoon] User is viewer of organization"]
+  }
+EOF
+}
+
 ##################
 # Initialization #
 ##################
@@ -472,11 +530,13 @@ function configure_keycloak {
     environment_service_idling_state_permissions
     add_org_keys
     add_project_clone_permissions
+    add_project_view_webhook_token_permission
+    add_organization_view_webhook_token_permission
 
     # always run last
     sync_client_secrets
 
-    echo "Config of Keycloak done. Log in via admin user '$KEYCLOAK_USER' and password '$KEYCLOAK_PASSWORD'"
+    echo "Config of Keycloak done."
 
     # signal config complete
     touch /tmp/keycloak-config-complete
