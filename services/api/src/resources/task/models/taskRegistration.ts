@@ -68,9 +68,3 @@ export const getAdvancedTaskDefinitionType = (taskDef:AdvancedTaskDefinitionInte
 export const isAdvancedTaskDefinitionSystemLevelTask = (taskDef:AdvancedTaskDefinitionInterface): boolean => {
   return taskDef.systemWide == true;
 }
-
-export const doesAdvancedTaskDefinitionNeedAdminRights = (taskDef:AdvancedTaskDefinitionInterface): boolean => {
-  return isAdvancedTaskDefinitionSystemLevelTask(taskDef)
-  || getAdvancedTaskDefinitionType(taskDef) == AdvancedTaskDefinitionType.image
-  || taskDef.groupName != undefined;
-}

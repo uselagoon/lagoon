@@ -2326,10 +2326,10 @@ const typeDefs = gql`
   }
 
   input AdvancedTaskDefinitionInput {
-    name: String
-    description: String
+    name: String!
+    description: String!
     image: String
-    type: AdvancedTaskDefinitionTypes
+    type: AdvancedTaskDefinitionTypes!
     service: String
     command: String
     environment: Int
