@@ -197,6 +197,7 @@ Lagoon バージョン 1.0 では、プロジェクトへのアクセス方法�
     | addNotificationToProject | project | addNotification | projectID |
     | removeNotificationFromProject | project | removeNotification | projectID |
     | updateProject | project | update | projectID |
+    | getWebhookToken<br />getProjectWebhookToken | project | viewWebhookToken | projectID |
     | addGroupsToProject | project | addGroup | projectID |
     | removeGroupsFromProject | project | removeGroup | projectID |
     | addTask | task | add:production | projectID |
@@ -292,6 +293,7 @@ Lagoon バージョン 1.0 では、プロジェクトへのアクセス方法�
     | addNotificationToProject | project | addNotification | projectID |
     | removeNotificationFromProject | project | removeNotification | projectID |
     | updateProject | project | update | projectID |
+    | getWebhookToken<br />getProjectWebhookToken | project | viewWebhookToken | projectID |
     | addGroupsToProject | project | addGroup | projectID |
     | removeGroupsFromProject | project | removeGroup | projectID |
     | addTask | task | add:production | projectID |
@@ -358,6 +360,7 @@ Lagoon バージョン 1.0 では、プロジェクトへのアクセス方法�
     | **名前** | **リソース** | **スコープ** | **属性** |
     | :--- | :--- | :--- | :--- |
     | getOrganizationById | organization | view | organizationId |
+    | getOrganizationWebhookToken | organization | viewWebhookToken | organizationId |
     | getProjectByEnvironmentId | organization | viewProject | organizationId |
     | getGroupsByOrganizationId | organization | viewGroup | organizationId |
     | getUsersByOrganizationId | organization | viewUsers | organizationId |
@@ -369,6 +372,7 @@ Lagoon バージョン 1.0 では、プロジェクトへのアクセス方法�
     | **名前** | **リソース** | **スコープ** | **属性** |
     | :--- | :--- | :--- | :--- |
     | getOrganizationById | organization | view | organizationId |
+    | getOrganizationWebhookToken | organization | viewWebhookToken | organizationId |
     | getProjectByEnvironmentId | organization | viewProject | organizationId |
     | getGroupsByOrganizationId | organization | viewGroup | organizationId |
     | getUsersByOrganizationId | organization | viewUsers | organizationId |
@@ -440,6 +444,7 @@ Lagoon バージョン 1.0 では、プロジェクトへのアクセス方法�
     | addNotificationToProject | project | addNotification | projectID |
     | removeNotificationFromProject | project | removeNotification | projectID |
     | updateProject | project | update | projectID |
+    | getWebhookToken<br />getProjectWebhookToken | project | viewWebhookToken | projectID |
     | addGroupsToProject | project | addGroup | projectID |
     | removeGroupsFromProject | project | removeGroup | projectID |
     | addTask | task | add:production | projectID |
@@ -505,6 +510,7 @@ Lagoon バージョン 1.0 では、プロジェクトへのアクセス方法�
     | updateOrganization | update | viewAll |  |
     | deleteOrganization | delete | viewAll |  |
     | getOrganizationById | organization | view | organizationId |
+    | getOrganizationWebhookToken | organization | viewWebhookToken | organizationId |
     | getProjectByEnvironmentId | organization | viewProject | organizationId |
     | getGroupsByOrganizationId | organization | viewGroup | organizationId |
     | getUsersByOrganizationId | organization | viewUsers | organizationId |
@@ -574,6 +580,7 @@ Lagoon バージョン 1.0 では、プロジェクトへのアクセス方法�
     | addNotificationToProject | project | addNotification | projectID |
     | removeNotificationFromProject | project | removeNotification | projectID |
     | updateProject | project | update | projectID |
+    | getWebhookToken<br />getProjectWebhookToken | project | viewWebhookToken | projectID |
     | addGroupsToProject | project | addGroup | projectID |
     | removeGroupsFromProject | project | removeGroup | projectID |
     | addTask | task | add:production | projectID |
@@ -639,6 +646,7 @@ Lagoon バージョン 1.0 では、プロジェクトへのアクセス方法�
     | updateOrganization | update | viewAll |  |
     | deleteOrganization | delete | viewAll |  |
     | getOrganizationById | organization | view | organizationId |
+    | getOrganizationWebhookToken | organization | viewWebhookToken | organizationId |
     | getProjectByEnvironmentId | organization | viewProject | organizationId |
     | getGroupsByOrganizationId | organization | viewGroup | organizationId |
     | getUsersByOrganizationId | organization | viewUsers | organizationId |

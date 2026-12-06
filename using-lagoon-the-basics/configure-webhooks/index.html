@@ -2461,6 +2461,30 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#webhook-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      Webhook Tokens
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Webhook Tokens">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#retrieving-your-webhook-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      Retrieving Your Webhook Token
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#github" class="md-nav__link">
     <span class="md-ellipsis">
       GitHub
@@ -2482,6 +2506,15 @@
   <a href="#bitbucket" class="md-nav__link">
     <span class="md-ellipsis">
       Bitbucket
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-providers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Other Providers
     </span>
   </a>
   
@@ -4988,6 +5021,30 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#webhook-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      Webhook Tokens
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Webhook Tokens">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#retrieving-your-webhook-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      Retrieving Your Webhook Token
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#github" class="md-nav__link">
     <span class="md-ellipsis">
       GitHub
@@ -5009,6 +5066,15 @@
   <a href="#bitbucket" class="md-nav__link">
     <span class="md-ellipsis">
       Bitbucket
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-providers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Other Providers
     </span>
   </a>
   
@@ -5050,6 +5116,32 @@
 <p class="admonition-title">Danger</p>
 <p>Managing the following settings will require you to have a high level of access to these repositories, which will be controlled by your organization. If you cannot access these settings, please contact your systems administrator or the appropriate person within your organization.</p>
 </div>
+<h2 id="webhook-tokens">Webhook Tokens<a class="headerlink" href="#webhook-tokens" title="Permanent link">#</a></h2>
+<p>Every project and organization in Lagoon has a webhook token, and the <code>webhook-handler</code> uses it to verify that incoming webhooks are genuine. Webhooks that cannot be verified are rejected, so the token must be added to the webhook in your repository using the steps below.</p>
+<p>Users can retrieve a project's token from the Lagoon API (<code>webhookToken</code> on the project). A project is verified against its own token first, and then against the token of the organization it belongs to.</p>
+<div class="admonition info">
+<p class="admonition-title">Project tokens are preferred</p>
+<p>Project-scoped tokens are the preferred option, as a token that is only valid for one project limits the impact if it is exposed. Organization tokens exist to make webhooks easier to manage for polysites (multiple Lagoon projects that share the same Git repository). In that case a single webhook in the repository can use the organization token to verify deliveries for every project in the organization, instead of needing a webhook per project token.</p>
+</div>
+<ul>
+<li>Tokens are generated automatically when a project or organization is created.</li>
+<li>A custom token can be set when creating or updating a project or organization. It must be 16 to 64 characters, contain only letters, numbers and hyphens, include at least 10 different characters, and not be dominated by a single repeated character. A randomly generated value is recommended.</li>
+<li>Removing a project's token (setting it to an empty value) disables verification for that project. This is not recommended and should only be a temporary measure. Organization tokens cannot be removed.</li>
+<li>Changing a token requires updating the secret in the repository webhook at the same time.</li>
+</ul>
+<h3 id="retrieving-your-webhook-token">Retrieving Your Webhook Token<a class="headerlink" href="#retrieving-your-webhook-token" title="Permanent link">#</a></h3>
+<p>You will need your project's webhook token when configuring the webhook in your Git provider. You can retrieve it in the Lagoon UI on the project's <code>Overview</code> page, or from the Lagoon API by running the following query, replacing <code>my-project</code> with the name of your project:</p>
+<div class="language-graphql highlight"><span class="filename">Retrieve a project's webhook token</span><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">query</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="n">projectByName</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;my-project&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="n">webhookToken</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The <code>webhookToken</code> value in the response is the token to use as the secret in your repository webhook.</p>
+<div class="admonition info">
+<p class="admonition-title">Info</p>
+<p>For polysite projects, you can use the organization-level token instead of a project token. It can be retrieved by users with access to view the organization in the Lagoon UI on the organization's <code>Overview</code> page. Treat the token like a password and do not share it publicly.</p>
+</div>
 <h2 id="github">GitHub<a class="headerlink" href="#github" title="Permanent link">#</a></h2>
 <ol>
 <li>Proceed to Settings -&gt; Webhooks -&gt; <code>Add webhook</code> in your GitHub repository.
@@ -5060,6 +5152,7 @@
 <li>Choose "<code>Let me select individual events</code>."</li>
 <li>Choose which events will trigger your webhook. We suggest that you send <code>Push</code> and <code>Pull request</code> events, and then filter further in the Lagoon configuration of your project.
   <img alt="Select the webhook event triggers in GitHub." src="../../images/gh_webhook_2.png" /></li>
+<li>Set <code>Secret</code> to the webhook token for your project or organization. GitHub uses it to sign each delivery.</li>
 <li>Make sure the webhook is set to <code>Active</code>.</li>
 <li>Click <code>Add webhook</code> to save your configuration.</li>
 </ol>
@@ -5070,13 +5163,14 @@
 <li>The <code>URL</code> is the route to the <code>webhook-handler</code> of your Lagoon instance, provided by your Lagoon administrator.</li>
 <li>Select the <code>Trigger</code> events which will send a notification to Lagoon. We suggest that you send <code>Push events</code> and <code>Merge request events</code>, and then filter further in the Lagoon configuration of your project.
   <img alt="Selecting Trigger events in GitLab." src="../../images/gitlab_webhook.png" /></li>
-<li>Click <code>Add webhook</code>to save your configuration.</li>
+<li>Set <code>Secret token</code> to the webhook token for your project or organization.</li>
+<li>Click <code>Add webhook</code> to save your configuration.</li>
 </ol>
 <h2 id="bitbucket">Bitbucket<a class="headerlink" href="#bitbucket" title="Permanent link">#</a></h2>
 <ol>
 <li>Navigate to Settings -&gt; Webhooks -&gt; Add new webhook in your repository.</li>
 <li><code>Title</code> is for your reference.</li>
-<li><code>URL</code> is the route to the <code>webhook-handler</code> of your Lagoon instance, provided by your Lagoon administrator.</li>
+<li><code>URL</code> is the route to the <code>webhook-handler</code> of your Lagoon instance, provided by your Lagoon administrator, with the webhook token appended as a query parameter, for example <code>https://&lt;webhook-handler-route&gt;/?secret=&lt;webhook-token&gt;</code>. Query parameters can appear in access logs, so treat the full URL as a secret.</li>
 <li>
 <p><code>Choose from a full list of triggers</code> and select the following:</p>
 <ul>
@@ -5098,6 +5192,10 @@
 5. Click <code>Save</code> to save the webhook configurations for Bitbucket.</p>
 </li>
 </ol>
+<h2 id="other-providers">Other Providers<a class="headerlink" href="#other-providers" title="Permanent link">#</a></h2>
+<p>For providers not listed above, add a webhook with the webhook token passed as a query parameter on the URL:</p>
+<div class="language-text highlight"><span class="filename">Webhook URL Example</span><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>https://&lt;webhook-handler-route&gt;/?secret=&lt;webhook-token&gt;
+</span></code></pre></div>
 
 
 
