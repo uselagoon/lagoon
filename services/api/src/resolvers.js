@@ -486,6 +486,15 @@ async function getResolvers() {
       CONTAINER_REGISTRY: 'container_registry',
       INTERNAL_CONTAINER_REGISTRY: 'internal_container_registry'
     },
+    FactFilterConnective: {
+      OR: 'or',
+      AND: 'and'
+    },
+    FactFilterLHSTarget: {
+      FACT: 'fact',
+      ENVIRONMENT: 'environment',
+      PROJECT: 'project'
+    },
     RestoreStatusType: {
       PENDING: 'pending',
       SUCCESSFUL: 'successful',
