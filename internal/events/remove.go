@@ -10,7 +10,7 @@ import (
 	"github.com/uselagoon/machinery/utils/namespace"
 )
 
-func (e *Events) CreateRemoveTask(project schema.Project, unsafeEnvironmentName string, deleteProd bool) error {
+func (e *Events) CreateRemoveTask(project lagoon.Project, unsafeEnvironmentName string, deleteProd bool) error {
 	environmentName := namespace.ShortenEnvironment(project.Name, namespace.MakeSafe(unsafeEnvironmentName))
 	var matchEnv schema.Environment
 	if project.ProductionEnvironment == unsafeEnvironmentName ||

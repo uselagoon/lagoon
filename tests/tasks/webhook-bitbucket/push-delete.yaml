@@ -1,6 +1,6 @@
 - name: "{{ testname }} - POST bitbucket push delete webhook with branch {{ branch }} and repo {{ bitbucket_git_repo }} to {{ webhook_url }}"
   uri:
-    url: "{{ webhook_url }}"
+    url: "{{ webhook_url }}/?secret=fake-webhook-token"
     headers:
       User-Agent: Bitbucket-Webhooks/2.0
       X-Event-Key: repo:push

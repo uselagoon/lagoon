@@ -3,7 +3,7 @@ import validator from 'validator';
 import { ResolverFn } from '../';
 import { logger } from '../../loggers/logger';
 import { knex, query, isPatchEmpty } from '../../util/db';
-import { validateKey, generatePrivateKey as genpk } from '../../util/func';
+import { validateKey, generatePrivateKey as genpk, validateWebhookToken } from '../../util/func';
 import { Helpers } from './helpers';
 import { Sql } from './sql';
 import { Sql as SshKeySql} from '../sshKey/sql';
@@ -36,6 +36,7 @@ import {
   createProjectFilteredSubscriber
 } from '../../clients/pubSub';
 import { getConfigFromEnv } from '../../util/config';
+import crypto from 'crypto';
 
 const DISABLE_NON_ORGANIZATION_PROJECT_CREATION = process.env.DISABLE_NON_ORGANIZATION_PROJECT_CREATION || "false"
 
@@ -446,6 +447,13 @@ async function createProject(input, userAlreadyHasAccess, sqlClientPool, models,
     throw Error(`Openshift ID: "${openshift}" does not exist"`);
   }
 
+  // validate webhookToken if one is provided
+  validateWebhookToken(input.webhookToken);
+  if (!input.webhookToken) {
+    const webhookToken = crypto.randomBytes(32).toString('hex')
+    input.webhookToken = webhookToken;
+  }
+
   const { insertId } = await query(
     sqlClientPool,
     Sql.createProject({
@@ -689,7 +697,8 @@ export const updateProject: ResolverFn = async (
         organization,
         buildImage,
         sharedBaasBucket,
-        restrictions
+        restrictions,
+        webhookToken
       }
     }
   },
@@ -760,6 +769,9 @@ export const updateProject: ResolverFn = async (
   if (gitUrl !== undefined && !isValidGitUrl(gitUrl)) {
     throw new Error('The provided gitUrl is invalid.');
   }
+
+  // validate webhook token
+  validateWebhookToken(patch.webhookToken);
 
   const openshift = patch.kubernetes || patch.openshift;
 
@@ -857,6 +869,32 @@ export const updateProject: ResolverFn = async (
   //   );
   // }
 
+  if (patch.webhookToken || patch.webhookToken === "" || patch.webhookToken === null) {
+    // log whenever the webhooktoken is changed or removed
+    let event = 'api:updateProjectWebhookToken'
+    if (patch.webhookToken === "" || patch.webhookToken === null) {
+      event = 'api:removeProjectWebhookToken'
+    }
+    const auditLog: AuditLog = {
+      resource: {
+        id: oldProject.id.toString(),
+        type: AuditType.PROJECT,
+        details: oldProject.name,
+      },
+    };
+    if (oldProject.organization) {
+      auditLog.organizationId = oldProject.organization;
+    }
+    userActivityLogger(`User updated project '${oldProject.name}' webhook token`, {
+      project: '',
+      event: event,
+      payload: {
+        project: oldProject.name,
+        ...auditLog,
+      }
+    });
+  }
+
   await query(
     sqlClientPool,
     Sql.updateProject({
@@ -888,7 +926,8 @@ export const updateProject: ResolverFn = async (
         organization,
         buildImage,
         sharedBaasBucket,
-        restrictions: JSON.stringify(restrictions)
+        restrictions: JSON.stringify(restrictions),
+        webhookToken,
       }
     })
   );
@@ -2197,3 +2236,34 @@ export const getRestrictionsByProject: ResolverFn = async (
 export const projectCloneSubscriber = createProjectFilteredSubscriber([
   EVENTS.PROJECTCLONE
 ]);
+
+export const getWebhookToken: ResolverFn = async (
+  project,
+  _args,
+  { hasPermission }
+) => {
+  await hasPermission('project', 'viewWebhookToken', {
+    project: project.id
+  });
+
+  return project.webhookToken;
+};
+
+export const getProjectWebhookToken: ResolverFn = async (
+  root,
+  args,
+  { sqlClientPool, hasPermission }
+) => {
+  const rows = await query(sqlClientPool, Sql.selectProjectByName(args.name));
+  const project = rows[0];
+
+  if (!project) {
+    return null;
+  }
+
+  await hasPermission('project', 'viewWebhookToken', {
+    project: project.id
+  });
+
+  return project.webhookToken;
+};

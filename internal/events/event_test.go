@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/uselagoon/machinery/api/schema"
+	"github.com/uselagoon/lagoon/internal/lagoon"
 )
 
 func Test_bitbucketSSHURLVariants(t *testing.T) {
@@ -88,8 +88,8 @@ func TestBitBucketGitURL(t *testing.T) {
 }
 
 func Test_lookupProjects(t *testing.T) {
-	newProject := func(id uint) schema.Project {
-		var project schema.Project
+	newProject := func(id uint) lagoon.Project {
+		var project lagoon.Project
 		project.ID = id
 		return project
 	}
@@ -99,7 +99,7 @@ func Test_lookupProjects(t *testing.T) {
 		name      string
 		gitType   string
 		gitURL    string
-		store     map[string][]schema.Project
+		store     map[string][]lagoon.Project
 		wantCalls []string
 		wantIDs   []uint
 	}{
@@ -107,7 +107,7 @@ func Test_lookupProjects(t *testing.T) {
 			name:      "bitbucket primary host only",
 			gitType:   "bitbucket",
 			gitURL:    "git@bitbucket.org:team/repo.git",
-			store:     map[string][]schema.Project{"git@bitbucket.org:team/repo.git": {projectA}},
+			store:     map[string][]lagoon.Project{"git@bitbucket.org:team/repo.git": {projectA}},
 			wantCalls: []string{"git@bitbucket.org:team/repo.git", "git@ssh.bitbucket.org:team/repo.git"},
 			wantIDs:   []uint{1},
 		},
@@ -115,7 +115,7 @@ func Test_lookupProjects(t *testing.T) {
 			name:      "bitbucket ssh host only",
 			gitType:   "bitbucket",
 			gitURL:    "git@bitbucket.org:team/repo.git",
-			store:     map[string][]schema.Project{"git@ssh.bitbucket.org:team/repo.git": {projectB}},
+			store:     map[string][]lagoon.Project{"git@ssh.bitbucket.org:team/repo.git": {projectB}},
 			wantCalls: []string{"git@bitbucket.org:team/repo.git", "git@ssh.bitbucket.org:team/repo.git"},
 			wantIDs:   []uint{2},
 		},
@@ -123,7 +123,7 @@ func Test_lookupProjects(t *testing.T) {
 			name:    "bitbucket merges projects across both hosts",
 			gitType: "bitbucket",
 			gitURL:  "git@bitbucket.org:team/repo.git",
-			store: map[string][]schema.Project{
+			store: map[string][]lagoon.Project{
 				"git@bitbucket.org:team/repo.git":     {projectA},
 				"git@ssh.bitbucket.org:team/repo.git": {projectB},
 			},
@@ -134,7 +134,7 @@ func Test_lookupProjects(t *testing.T) {
 			name:    "bitbucket de-duplicates the same project",
 			gitType: "bitbucket",
 			gitURL:  "git@bitbucket.org:team/repo.git",
-			store: map[string][]schema.Project{
+			store: map[string][]lagoon.Project{
 				"git@bitbucket.org:team/repo.git":     {projectA},
 				"git@ssh.bitbucket.org:team/repo.git": {projectA},
 			},
@@ -145,14 +145,14 @@ func Test_lookupProjects(t *testing.T) {
 			name:      "non bitbucket never tries variants",
 			gitType:   "github",
 			gitURL:    "git@github.com:team/repo.git",
-			store:     map[string][]schema.Project{},
+			store:     map[string][]lagoon.Project{},
 			wantCalls: []string{"git@github.com:team/repo.git"},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var calls []string
-			got, err := lookupProjects(tt.gitType, tt.gitURL, func(url string) (*[]schema.Project, error) {
+			got, err := lookupProjects(tt.gitType, tt.gitURL, func(url string) (*[]lagoon.Project, error) {
 				calls = append(calls, url)
 				found := tt.store[url]
 				return &found, nil
