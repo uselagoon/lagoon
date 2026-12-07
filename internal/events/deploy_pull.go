@@ -13,7 +13,7 @@ import (
 	"github.com/uselagoon/machinery/api/schema"
 )
 
-func (e *Events) deployPull(project schema.Project, deployData lagoon.DeployData) ([]byte, error) {
+func (e *Events) deployPull(project lagoon.Project, deployData lagoon.DeployData) ([]byte, error) {
 	// get deploytargets for environment if the environment already exists
 	var deployTarget *schema.DeployTarget
 	var activeStandby *schema.DeployTarget
