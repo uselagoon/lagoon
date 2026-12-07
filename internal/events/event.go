@@ -4,11 +4,9 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/uselagoon/lagoon/internal/lagoon"
 	"github.com/uselagoon/lagoon/internal/messaging"
-	"github.com/uselagoon/machinery/api/schema"
 )
 
 type Events struct {
@@ -107,12 +105,12 @@ func bitbucketSSHURLVariants(gitURL string) []string {
 // lookupProjects queries the api for the given git url. For bitbucket webhooks only, it also queries the
 // alternate bitbucket cloud ssh host and merges the results (de-duplicated by project id), as projects
 // sharing a repo (polysites) may be registered under either host. Other git types make a single call.
-func lookupProjects(gitType, gitURL string, query func(string) (*[]schema.Project, error)) ([]schema.Project, error) {
+func lookupProjects(gitType, gitURL string, query func(string) (*[]lagoon.Project, error)) ([]lagoon.Project, error) {
 	candidates := []string{gitURL}
 	if gitType == "bitbucket" {
 		candidates = bitbucketSSHURLVariants(gitURL)
 	}
-	var projects []schema.Project
+	var projects []lagoon.Project
 	seen := map[uint]struct{}{}
 	for _, candidate := range candidates {
 		found, err := query(candidate)
@@ -132,12 +130,12 @@ func lookupProjects(gitType, gitURL string, query func(string) (*[]schema.Projec
 	return projects, nil
 }
 
-func (e *Events) findProjectsByGitURL(gitType, event, uuid, gitURL string) ([]schema.Project, string, string, error) {
-	projects, err := lookupProjects(gitType, gitURL, e.LagoonAPI.AllProjectByGitURL)
+func (e *Events) findProjectsByGitURL(gitType, event, uuid, gitURL string) ([]lagoon.Project, string, string, error) {
+	projects, err := lookupProjects(gitType, gitURL, e.LagoonAPI.AllProjectsByGitURL)
 	if err != nil {
 		return nil, "", "", err
 	}
-	resultProjects := []schema.Project{}
+	resultProjects := []lagoon.Project{}
 	for _, project := range projects {
 		if project.DeploymentsDisabled == nil || *project.DeploymentsDisabled != 1 {
 			resultProjects = append(resultProjects, project)
@@ -145,7 +143,7 @@ func (e *Events) findProjectsByGitURL(gitType, event, uuid, gitURL string) ([]sc
 	}
 
 	if len(resultProjects) > 1 {
-		return resultProjects, uuid, fmt.Sprintf("Polysite - %s:%s - %s", gitType, event, time.Now().UTC().Format("2006-01-02 15:04:05")), nil
+		return resultProjects, uuid, fmt.Sprintf("Polysite - %s:%s", gitType, event), nil
 	}
 	return resultProjects, "", "", nil
 }
@@ -176,4 +174,59 @@ func BitBucketGitURL(repositoryURL, fullName string) string {
 		gitURL = fmt.Sprintf("ssh://git@%s%s/%s.git", domain, port, fullName)
 	}
 	return gitURL
+}
+
+func (e *Events) findProjectsByGitURLMinimal(gitType, gitURL string) ([]lagoon.Project, error) {
+	projects, err := lookupProjects(gitType, gitURL, e.LagoonAPI.AllProjectsByGitURLMinimal)
+	if err != nil {
+		return nil, err
+	}
+	resultProjects := []lagoon.Project{}
+	for _, project := range projects {
+		if project.DeploymentsDisabled == nil || *project.DeploymentsDisabled != 1 {
+			resultProjects = append(resultProjects, project)
+		}
+	}
+	return resultProjects, nil
+}
+
+func (e *Events) GetProjectsByGitURLMinimal(gitType, sshURL, gitURL string) ([]lagoon.Project, error) {
+	matched := false
+	var projects []lagoon.Project
+	var err error
+	if sshURL != "" {
+		projects, err = e.findProjectsByGitURLMinimal(gitType, sshURL)
+		if err != nil {
+			return nil, err
+		}
+		if len(projects) > 0 {
+			matched = true
+		}
+	}
+	if gitURL != "" && !matched {
+		projects, err = e.findProjectsByGitURLMinimal(gitType, gitURL)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(projects) == 0 {
+		return nil, fmt.Errorf("no matching project found")
+	}
+	return projects, nil
+}
+
+func keepVerified(allProjects, verifiedProjects []lagoon.Project) []lagoon.Project {
+	verifiedSet := make(map[uint]struct{}, len(verifiedProjects))
+	for _, p := range verifiedProjects {
+		verifiedSet[p.ID] = struct{}{}
+	}
+
+	filtered := make([]lagoon.Project, 0, len(allProjects))
+	for _, p := range allProjects {
+		if _, found := verifiedSet[p.ID]; found {
+			filtered = append(filtered, p)
+		}
+	}
+
+	return filtered
 }

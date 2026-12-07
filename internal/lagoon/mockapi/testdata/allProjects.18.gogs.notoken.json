@@ -83,7 +83,7 @@
                         }
                     }
                 ],
-                "gitUrl": "git@62cfac0b10da:root/example-project.git",
+                "gitUrl": "ssh://git@localhost:10022/exampleuser/testrepository3.git",
                 "id": 18,
                 "name": "demo-project1",
                 "openshift": {

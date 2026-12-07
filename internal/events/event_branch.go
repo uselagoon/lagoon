@@ -9,7 +9,7 @@ import (
 	"github.com/uselagoon/machinery/api/schema"
 )
 
-func (e *Events) HandleBranch(gitType, event, uuid string, scmWebhook *scm.BranchHook) ([]Response, error) {
+func (e *Events) HandleBranch(gitType, event, uuid string, verifiedProjects []lagoon.Project, scmWebhook *scm.BranchHook) ([]Response, error) {
 	// github deletions are via "push" events AND if configured "branch deletion" events
 	// for backwards compatability we have to do this hack since drone-scm doesn't acknowledge that deletions via push events
 	// are legitimate
@@ -20,7 +20,7 @@ func (e *Events) HandleBranch(gitType, event, uuid string, scmWebhook *scm.Branc
 	if gitType == "github" {
 		return nil, fmt.Errorf("unsupported event")
 	}
-	var projects []schema.Project
+	var projects []lagoon.Project
 	var bulkID, bulkName string
 	var err error
 	matched := false
@@ -39,6 +39,9 @@ func (e *Events) HandleBranch(gitType, event, uuid string, scmWebhook *scm.Branc
 			return nil, err
 		}
 	}
+
+	projects = keepVerified(projects, verifiedProjects)
+
 	if len(projects) == 0 {
 		return nil, fmt.Errorf("no matching project found")
 	}

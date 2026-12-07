@@ -116,17 +116,9 @@ async function initCheck() {
     parseOptions: {
       maxTokens: 50000
     },
-    context: async ({ req, connection }) => {
-      // Websocket requests
-      if (connection) {
-        // onConnect must always provide connection.context.
-        return {
-          ...connection.context
-        };
-      }
-
+    context: async ({ req }) => {
       // HTTP requests
-      if (!connection) {
+      if (true) {
       const keycloakAdminClient = await getKeycloakAdminClient();
 
         const modelClients = {

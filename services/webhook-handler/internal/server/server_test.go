@@ -2,11 +2,15 @@ package server
 
 import (
 	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"testing"
 
@@ -28,6 +32,8 @@ func TestWebhookEvents(t *testing.T) {
 		webhook      string
 		wantCode     int
 		wantResponse string
+		token        string // optionally specify the token to use
+		noToken      bool   // optionally remove the signature header/string
 	}{
 		{
 			name:         "github-push-create-environment",
@@ -540,6 +546,255 @@ func TestWebhookEvents(t *testing.T) {
 			wantCode:     200,
 			wantResponse: "bitbucket/pr-merged.result.json",
 		},
+		{
+			name:         "github-push-create-environment-polysite-org-token",
+			description:  "should create an environment while verifying signature against an organization token for polysites",
+			gitType:      "github",
+			token:        "fake-org-webhook-token",
+			event:        "push",
+			webhook:      "github/push.polysite",
+			wantCode:     200,
+			wantResponse: "github/push.polysite.result.json",
+		},
+		{
+			name:         "github-push-create-environment-reject",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "github",
+			event:        "push",
+			webhook:      "github/push",
+			token:        "fake-wrong-webhook-token",
+			wantCode:     400,
+			wantResponse: "github/push.rejected.json",
+		},
+		{
+			name:         "github-push-create-environment-reject-notoken",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "github",
+			event:        "push",
+			webhook:      "github/push",
+			noToken:      true,
+			wantCode:     400,
+			wantResponse: "github/push.rejected-no-token.json",
+		},
+		{
+			name:         "github-push-create-environment-no-token",
+			description:  "should create an environment because the project has no webhook token configured",
+			gitType:      "github",
+			event:        "push",
+			webhook:      "github/push.notoken",
+			wantCode:     200,
+			wantResponse: "github/push.notoken.result.json",
+		},
+		{
+			name:         "github-push-create-environment-polysite-token",
+			description:  "should create one environment while verifying signature against project token for polysites and reject one project",
+			gitType:      "github",
+			token:        "fake-project1-webhook-token",
+			event:        "push",
+			webhook:      "github/push.polysite-reject",
+			wantCode:     200,
+			wantResponse: "github/push.polysite-reject.result.json",
+		},
+
+		{
+			name:         "bitbucket-push-create-environment-polysite-org-token",
+			description:  "should create an environment while verifying signature against an organization token for polysites",
+			gitType:      "bitbucket",
+			token:        "fake-org-webhook-token",
+			event:        "repo:push",
+			webhook:      "bitbucket/push.polysite",
+			wantCode:     200,
+			wantResponse: "bitbucket/push.polysite.result.json",
+		},
+		{
+			name:         "bitbucket-push-create-environment-reject-notoken",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "bitbucket",
+			event:        "repo:push",
+			webhook:      "bitbucket/push",
+			noToken:      true,
+			wantCode:     400,
+			wantResponse: "bitbucket/push.rejected-no-token.json",
+		},
+		{
+			name:         "bitbucket-push-create-environment-reject",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "bitbucket",
+			event:        "repo:push",
+			webhook:      "bitbucket/push",
+			token:        "fake-wrong-webhook-token",
+			wantCode:     400,
+			wantResponse: "bitbucket/push.rejected.json",
+		},
+		{
+			name:         "bitbucket-push-create-environment-no-token",
+			description:  "should create an environment because the project has no webhook token configured",
+			gitType:      "bitbucket",
+			event:        "repo:push",
+			webhook:      "bitbucket/push.notoken",
+			wantCode:     200,
+			wantResponse: "bitbucket/push.notoken.result.json",
+		},
+
+		{
+			name:         "stash-push-create-environment-polysite-org-token",
+			description:  "should create an environment while verifying signature against an organization token for polysites",
+			gitType:      "stash",
+			token:        "fake-org-webhook-token",
+			event:        "repo:refs_changed",
+			webhook:      "stash/push.polysite",
+			wantCode:     200,
+			wantResponse: "stash/push.polysite.result.json",
+		},
+		{
+			name:         "stash-push-create-environment-reject-notoken",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "stash",
+			event:        "repo:refs_changed",
+			webhook:      "stash/push",
+			noToken:      true,
+			wantCode:     400,
+			wantResponse: "stash/push.rejected-no-token.json",
+		},
+		{
+			name:         "stash-push-create-environment-reject",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "stash",
+			event:        "repo:refs_changed",
+			webhook:      "stash/push",
+			token:        "fake-wrong-webhook-token",
+			wantCode:     400,
+			wantResponse: "stash/push.rejected.json",
+		},
+		{
+			name:         "stash-push-create-environment-no-token",
+			description:  "should create an environment because the project has no webhook token configured",
+			gitType:      "stash",
+			event:        "repo:refs_changed",
+			webhook:      "stash/push.notoken",
+			wantCode:     200,
+			wantResponse: "stash/push.notoken.result.json",
+		},
+
+		{
+			name:         "gitlab-push-create-environment-polysite-org-token",
+			description:  "should create an environment while verifying signature against an organization token for polysites",
+			gitType:      "gitlab",
+			token:        "fake-org-webhook-token",
+			event:        "Push Hook",
+			webhook:      "gitlab/push.polysite",
+			wantCode:     200,
+			wantResponse: "gitlab/push.polysite.result.json",
+		},
+		{
+			name:         "gitlab-push-create-environment-reject-notoken",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "gitlab",
+			event:        "Push Hook",
+			webhook:      "gitlab/push",
+			noToken:      true,
+			wantCode:     400,
+			wantResponse: "gitlab/push.rejected-no-token.json",
+		},
+		{
+			name:         "gitlab-push-create-environment-reject",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "gitlab",
+			event:        "Push Hook",
+			webhook:      "gitlab/push",
+			token:        "fake-wrong-webhook-token",
+			wantCode:     400,
+			wantResponse: "gitlab/push.rejected.json",
+		},
+		{
+			name:         "gitlab-push-create-environment-no-token",
+			description:  "should create an environment because the project has no webhook token configured",
+			gitType:      "gitlab",
+			event:        "Push Hook",
+			webhook:      "gitlab/push.notoken",
+			wantCode:     200,
+			wantResponse: "gitlab/push.notoken.result.json",
+		},
+
+		{
+			name:         "gitea-push-create-environment-polysite-org-token",
+			description:  "should create an environment while verifying signature against an organization token for polysites",
+			gitType:      "gitea",
+			token:        "fake-org-webhook-token",
+			event:        "push",
+			webhook:      "gitea/push.polysite",
+			wantCode:     200,
+			wantResponse: "gitea/push.polysite.result.json",
+		},
+		{
+			name:         "gitea-push-create-environment-reject-notoken",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "gitea",
+			event:        "push",
+			webhook:      "gitea/push",
+			noToken:      true,
+			wantCode:     400,
+			wantResponse: "gitea/push.rejected-no-token.json",
+		},
+		{
+			name:         "gitea-push-create-environment-reject",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "gitea",
+			event:        "push",
+			webhook:      "gitea/push",
+			token:        "fake-wrong-webhook-token",
+			wantCode:     400,
+			wantResponse: "gitea/push.rejected.json",
+		},
+		{
+			name:         "gitea-push-create-environment-no-token",
+			description:  "should create an environment because the project has no webhook token configured",
+			gitType:      "gitea",
+			event:        "push",
+			webhook:      "gitea/push.notoken",
+			wantCode:     200,
+			wantResponse: "gitea/push.notoken.result.json",
+		},
+
+		{
+			name:         "gogs-push-create-environment-polysite-org-token",
+			description:  "should create an environment while verifying signature against an organization token for polysites",
+			gitType:      "gogs",
+			token:        "fake-org-webhook-token",
+			event:        "push",
+			webhook:      "gogs/push.polysite",
+			wantCode:     200,
+			wantResponse: "gogs/push.polysite.result.json",
+		},
+		{
+			name:         "gogs-push-create-environment-reject-notoken",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "gogs",
+			event:        "push",
+			webhook:      "gogs/push",
+			noToken:      true,
+			wantCode:     400,
+			wantResponse: "gogs/push.rejected-no-token.json",
+		},
+		{
+			name:         "gogs-push-create-environment-reject",
+			description:  "should be rejected due to mismatch webhook token",
+			gitType:      "gogs",
+			event:        "push",
+			webhook:      "gogs/push",
+			token:        "fake-wrong-webhook-token",
+			wantCode:     400,
+			wantResponse: "gogs/push.rejected.json",
+		},
+		{
+			name:         "gogs-push-create-environment-no-token",
+			description:  "should create an environment because the project has no webhook token configured",
+			gitType:      "gogs",
+			event:        "push",
+			webhook:      "gogs/push.notoken",
+			wantCode:     200,
+			wantResponse: "gogs/push.notoken.result.json",
+		},
 	}
 	testSrv := mockapi.TestGraphQLServer()
 	msg := &messaging.MessengerMock{}
@@ -558,7 +813,11 @@ func TestWebhookEvents(t *testing.T) {
 	s.Initialize()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			request := newWebhookRequest(tt.webhook, tt.gitType, tt.event)
+			token := "fake-webhook-token"
+			if tt.token != "" {
+				token = tt.token
+			}
+			request := newWebhookRequest(tt.webhook, tt.gitType, tt.event, token, tt.noToken)
 			response := httptest.NewRecorder()
 			s.handleWebhookPost(response, request)
 			if response.Code != tt.wantCode {
@@ -575,7 +834,7 @@ func TestWebhookEvents(t *testing.T) {
 	}
 }
 
-func newWebhookRequest(webhook, gitType, event string) *http.Request {
+func newWebhookRequest(webhook, gitType, event, token string, noToken bool) *http.Request {
 	a, _ := os.ReadFile(fmt.Sprintf("testdata/%s.json", webhook))
 	req, _ := http.NewRequest(http.MethodPost, "/", bytes.NewReader(a))
 	req.Header.Add("Content-type", "application/json")
@@ -583,18 +842,41 @@ func newWebhookRequest(webhook, gitType, event string) *http.Request {
 	case "github":
 		req.Header.Add("X-GitHub-Event", event)
 		req.Header.Add("X-GitHub-Delivery", eventUUID)
+		if !noToken {
+			req.Header.Add("X-Hub-Signature-256", fmt.Sprintf("sha256=%s", hmacSignature(a, token)))
+		}
 	case "gitlab":
 		req.Header.Add("X-Gitlab-Event", event)
 		req.Header.Add("X-Gitlab-Event-UUID", eventUUID)
-	case "bitbucket", "stash":
+		if !noToken {
+			req.Header.Add("X-Gitlab-Token", token)
+		}
+	case "bitbucket":
 		req.Header.Add("X-Event-Key", event)
 		req.Header.Add("X-Request-UUID", eventUUID)
+		if !noToken {
+			secret := fmt.Sprintf("/?secret=%s", token)
+			newURL, _ := url.Parse(secret)
+			req.URL = newURL
+		}
+	case "stash":
+		req.Header.Add("X-Event-Key", event)
+		req.Header.Add("X-Request-UUID", eventUUID)
+		if !noToken {
+			req.Header.Add("X-Hub-Signature", fmt.Sprintf("sha256=%s", hmacSignature(a, token)))
+		}
 	case "gitea":
 		req.Header.Add("X-Gitea-Event", event)
 		req.Header.Add("X-Gitea-Delivery", eventUUID)
+		if !noToken {
+			req.Header.Add("X-Gitea-Signature", hmacSignature(a, token))
+		}
 	case "gogs":
 		req.Header.Add("X-Gogs-Event", event)
 		req.Header.Add("X-Gogs-Delivery", eventUUID)
+		if !noToken {
+			req.Header.Add("X-Gogs-Signature", hmacSignature(a, token))
+		}
 	}
 	return req
 }
@@ -604,4 +886,10 @@ func assertResponseBody(t testing.TB, got, want string) {
 	if got != want {
 		t.Errorf("response body is wrong = \n%v", diff.LineDiff(string(want), string(got)))
 	}
+}
+
+func hmacSignature(payload []byte, secret string) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(payload)
+	return hex.EncodeToString(mac.Sum(nil))
 }

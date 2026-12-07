@@ -211,6 +211,7 @@ Here is a table that lists the roles and the access they have:
     | addNotificationToProject | project | addNotification | projectID |
     | removeNotificationFromProject | project | removeNotification | projectID |
     | updateProject | project | update | projectID |
+    | getWebhookToken<br />getProjectWebhookToken | project | viewWebhookToken | projectID |
     | addGroupsToProject | project | addGroup | projectID |
     | removeGroupsFromProject | project | removeGroup | projectID |
     | addTask | task | add:production | projectID |
@@ -306,6 +307,7 @@ Here is a table that lists the roles and the access they have:
     | addNotificationToProject | project | addNotification | projectID |
     | removeNotificationFromProject | project | removeNotification | projectID |
     | updateProject | project | update | projectID |
+    | getWebhookToken<br />getProjectWebhookToken | project | viewWebhookToken | projectID |
     | addGroupsToProject | project | addGroup | projectID |
     | removeGroupsFromProject | project | removeGroup | projectID |
     | addTask | task | add:production | projectID |
@@ -372,6 +374,7 @@ Here is a table that lists the roles and the access they have:
     | **Name** | **Resource** | **Scope** | **Attributes** |
     | :--- | :--- | :--- | :--- |
     | getOrganizationById | organization | view | organizationId |
+    | getOrganizationWebhookToken | organization | viewWebhookToken | organizationId |
     | getProjectByEnvironmentId | organization | viewProject | organizationId |
     | getGroupsByOrganizationId | organization | viewGroup | organizationId |
     | getUsersByOrganizationId | organization | viewUsers | organizationId |
@@ -383,6 +386,7 @@ Here is a table that lists the roles and the access they have:
     | **Name** | **Resource** | **Scope** | **Attributes** |
     | :--- | :--- | :--- | :--- |
     | getOrganizationById | organization | view | organizationId |
+    | getOrganizationWebhookToken | organization | viewWebhookToken | organizationId |
     | getProjectByEnvironmentId | organization | viewProject | organizationId |
     | getGroupsByOrganizationId | organization | viewGroup | organizationId |
     | getUsersByOrganizationId | organization | viewUsers | organizationId |
@@ -454,6 +458,7 @@ Here is a table that lists the roles and the access they have:
     | addNotificationToProject | project | addNotification | projectID |
     | removeNotificationFromProject | project | removeNotification | projectID |
     | updateProject | project | update | projectID |
+    | getWebhookToken<br />getProjectWebhookToken | project | viewWebhookToken | projectID |
     | addGroupsToProject | project | addGroup | projectID |
     | removeGroupsFromProject | project | removeGroup | projectID |
     | addTask | task | add:production | projectID |
@@ -519,6 +524,7 @@ Here is a table that lists the roles and the access they have:
     | updateOrganization | update | viewAll |  |
     | deleteOrganization | delete | viewAll |  |
     | getOrganizationById | organization | view | organizationId |
+    | getOrganizationWebhookToken | organization | viewWebhookToken | organizationId |
     | getProjectByEnvironmentId | organization | viewProject | organizationId |
     | getGroupsByOrganizationId | organization | viewGroup | organizationId |
     | getUsersByOrganizationId | organization | viewUsers | organizationId |
@@ -588,6 +594,7 @@ Here is a table that lists the roles and the access they have:
     | addNotificationToProject | project | addNotification | projectID |
     | removeNotificationFromProject | project | removeNotification | projectID |
     | updateProject | project | update | projectID |
+    | getWebhookToken<br />getProjectWebhookToken | project | viewWebhookToken | projectID |
     | addGroupsToProject | project | addGroup | projectID |
     | removeGroupsFromProject | project | removeGroup | projectID |
     | addTask | task | add:production | projectID |
@@ -653,6 +660,7 @@ Here is a table that lists the roles and the access they have:
     | updateOrganization | update | viewAll |  |
     | deleteOrganization | delete | viewAll |  |
     | getOrganizationById | organization | view | organizationId |
+    | getOrganizationWebhookToken | organization | viewWebhookToken | organizationId |
     | getProjectByEnvironmentId | organization | viewProject | organizationId |
     | getGroupsByOrganizationId | organization | viewGroup | organizationId |
     | getUsersByOrganizationId | organization | viewUsers | organizationId |
