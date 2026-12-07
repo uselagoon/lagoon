@@ -211,6 +211,8 @@ const {
   updateProjectMetadata,
   removeProjectMetadataByKey,
   getPrivateKey,
+  getWebhookToken,
+  getProjectWebhookToken,
   getProjectDeployKey,
   getFeatureApiRoutes,
   cloneProject,
@@ -287,6 +289,7 @@ const {
   updateOrganization,
   deleteOrganization,
   getOrganizationById,
+  getOrganizationWebhookToken,
   getOrganizationByName,
   addDeployTargetToOrganization,
   removeDeployTargetFromOrganization,
@@ -483,6 +486,15 @@ async function getResolvers() {
       CONTAINER_REGISTRY: 'container_registry',
       INTERNAL_CONTAINER_REGISTRY: 'internal_container_registry'
     },
+    FactFilterConnective: {
+      OR: 'or',
+      AND: 'and'
+    },
+    FactFilterLHSTarget: {
+      FACT: 'fact',
+      ENVIRONMENT: 'environment',
+      PROJECT: 'project'
+    },
     RestoreStatusType: {
       PENDING: 'pending',
       SUCCESSFUL: 'successful',
@@ -607,6 +619,7 @@ async function getResolvers() {
       envVariables: getEnvVarsByProjectId,
       groups: getGroupsByProjectId,
       privateKey: getPrivateKey,
+      webhookToken: getWebhookToken,
       publicKey: getProjectDeployKey,
       organizationDetails: getOrganizationByProject,
       retentionPolicies: getRetentionPoliciesByProjectId,
@@ -702,6 +715,7 @@ async function getResolvers() {
       envVariables: getEnvVarsByOrganizationId,
       retentionPolicies: getRetentionPoliciesByOrganizationId,
       keys: getOrganizationKeys,
+      webhookToken: getOrganizationWebhookToken,
     },
     OrganizationKey: {
       publicKey: getOrganizationKeyPublicKey,
@@ -818,6 +832,7 @@ async function getResolvers() {
     userBySshFingerprint: getUserBySshFingerprint,
     projectByGitUrl: getProjectByGitUrl,
     projectByName: getProjectByName,
+    getProjectWebhookToken,
     orgProjectByName: getProjectByName,
     environmentsByKubernetes: getEnvironmentsByKubernetes,
     groupByName: getGroupByName,

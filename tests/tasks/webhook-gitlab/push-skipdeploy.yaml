@@ -4,6 +4,7 @@
     headers:
       X-GitLab-Event: "Push Hook"
       content-type: application/json
+      X-Gitlab-Token: "fake-webhook-token"
     method: POST
     follow_redirects: yes
     body_format: json

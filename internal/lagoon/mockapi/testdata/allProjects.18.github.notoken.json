@@ -83,7 +83,7 @@
                         }
                     }
                 ],
-                "gitUrl": "git@github.com:amazeeio/lagoon-nginx-example.git",
+                "gitUrl": "git@github.com:amazeeio/lagoon-nginx-example3.git",
                 "id": 18,
                 "name": "demo-project1",
                 "openshift": {

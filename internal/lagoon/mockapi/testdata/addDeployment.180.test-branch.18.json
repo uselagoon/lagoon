@@ -4,14 +4,14 @@
             "completed": null,
             "created": "2025-08-06 01:01:11",
             "environment": {
-                "name": "dev-push"
+                "name": "test-branch"
             },
-            "id": 45,
-            "name": "lagoon-build-abcdefg",
+            "id": 39,
+            "name": "lagoon-build-Eisae9",
             "remoteId": null,
             "started": null,
             "status": "new",
-            "uiLink": "https://ui.example.com/projects/demo-project7/demo-project7-dev-push/deployments/lagoon-build-abcdefg"
+            "uiLink": "https://ui.example.com/projects/demo-project2/demo-project2-test-branch/deployments/lagoon-build-Eisae9"
         }
     }
 }

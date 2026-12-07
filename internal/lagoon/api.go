@@ -176,7 +176,7 @@ func (l *LagoonAPI) addDeployment(deployData DeployData, environmentID, buildPri
 	return &deployment, nil
 }
 
-func (l *LagoonAPI) AllProjectByGitURL(gitURL string) (*[]schema.Project, error) {
+func (l *LagoonAPI) AllProjectsByGitURL(gitURL string) (*[]Project, error) {
 	lc, _ := GetClient(*l)
 	query := fmt.Sprintf(`query allProjects($gitUrl: String) {
         allProjects(gitUrl: $gitUrl) {
@@ -203,6 +203,7 @@ func (l *LagoonAPI) AllProjectByGitURL(gitURL string) (*[]schema.Project, error)
 			openshift {
 				%s
 			}
+			webhookToken
 			developmentEnvironmentsLimit
 			productionEnvironment
 			standbyProductionEnvironment
@@ -263,6 +264,7 @@ func (l *LagoonAPI) AllProjectByGitURL(gitURL string) (*[]schema.Project, error)
 						%s
 					}
 				}
+				webhookToken
 			}
         }
     }`, deploytargetFragment, deploytargetFragment, apiRoutesFragment, agRoutesFragment, apiRoutesFragment, agRoutesFragment, deploytargetFragment, deploytargetFragment)
@@ -275,12 +277,39 @@ func (l *LagoonAPI) AllProjectByGitURL(gitURL string) (*[]schema.Project, error)
 	// d, _ := json.Marshal(result)
 	// fmt.Println(string(d))
 	rb, _ := json.Marshal(result.(map[string]interface{})["allProjects"])
-	projects := []schema.Project{}
+	projects := []Project{}
 	json.Unmarshal(rb, &projects)
 	return &projects, nil
 }
 
-func (l *LagoonAPI) ProjectByName(name string) (*schema.Project, error) {
+func (l *LagoonAPI) AllProjectsByGitURLMinimal(gitURL string) (*[]Project, error) {
+	lc, _ := GetClient(*l)
+	query := `query allProjects($gitUrl: String) {
+        allProjects(gitUrl: $gitUrl) {
+			id
+        	name
+			gitUrl
+			deploymentsDisabled
+			webhookToken
+			organizationDetails{
+				name
+				webhookToken
+			}
+        }
+    }`
+	result, err := lc.ProcessRaw(context.Background(), query, map[string]interface{}{
+		"gitUrl": gitURL,
+	})
+	if err != nil {
+		return nil, err
+	}
+	rb, _ := json.Marshal(result.(map[string]interface{})["allProjects"])
+	projects := []Project{}
+	json.Unmarshal(rb, &projects)
+	return &projects, nil
+}
+
+func (l *LagoonAPI) ProjectByName(name string) (*Project, error) {
 	lc, _ := GetClient(*l)
 	query := fmt.Sprintf(`query projectByName($name: String!) {
         projectByName(name: $name) {
@@ -379,7 +408,7 @@ func (l *LagoonAPI) ProjectByName(name string) (*schema.Project, error) {
 	// r, _ := json.Marshal(result)
 	// fmt.Println(string(r))
 	rb, _ := json.Marshal(result.(map[string]interface{})["projectByName"])
-	project := schema.Project{}
+	project := Project{}
 	json.Unmarshal(rb, &project)
 	return &project, nil
 }
