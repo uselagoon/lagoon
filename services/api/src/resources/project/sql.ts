@@ -218,7 +218,8 @@ export const Sql = {
       organization,
       buildImage,
       sharedBaasBucket,
-      organizationKey
+      organizationKey,
+      webhookToken,
     } = input;
 
     return knex('project').insert({
@@ -249,7 +250,8 @@ export const Sql = {
     organization,
     buildImage,
     sharedBaasBucket,
-    organizationKey
+    organizationKey,
+    webhookToken,
   }).toString();
  }
 };

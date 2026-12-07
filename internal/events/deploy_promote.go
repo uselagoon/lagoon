@@ -10,7 +10,7 @@ import (
 	"github.com/uselagoon/machinery/api/schema"
 )
 
-func (e *Events) deployPromote(project schema.Project, deployData lagoon.DeployData) ([]byte, error) {
+func (e *Events) deployPromote(project lagoon.Project, deployData lagoon.DeployData) ([]byte, error) {
 	// get deploytargets for environment if the environment already exists
 	var deployTarget *schema.DeployTarget
 	foundEnvironment := false

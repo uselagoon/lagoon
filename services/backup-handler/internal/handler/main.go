@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -39,6 +40,7 @@ type LagoonAPI struct {
 	JWTSubject      string `json:"subject"`
 	JWTIssuer       string `json:"issuer"`
 	Version         string `json:"version"`
+	Token           string `json:"-"`
 }
 
 // NewBackupHandler .
@@ -51,6 +53,13 @@ func NewBackupHandler(graphql LagoonAPI) (BackupInterface, error) {
 
 // WebhookHandler handles processing the actual webhooks that come in via the http listener
 func (b *BackupHandler) WebhookHandler(w http.ResponseWriter, r *http.Request) {
+	if b.Endpoint.Token != "" {
+		provided := r.URL.Query().Get("token")
+		if subtle.ConstantTimeCompare([]byte(provided), []byte(b.Endpoint.Token)) != 1 {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+	}
 	ctx := context.Background()
 	var backupData Backups
 	// decode the body result into the backups struct

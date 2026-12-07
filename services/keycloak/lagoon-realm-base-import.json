@@ -870,6 +870,9 @@
                 "name": "viewPrivateKey"
               },
               {
+                "name": "viewWebhookToken"
+              },
+              {
                 "name": "addGroup"
               }
             ]
@@ -1315,6 +1318,9 @@
               },
               {
                 "name": "cloneProject:cancel"
+              },
+              {
+                "name": "viewWebhookToken"
               }
             ]
           },
@@ -1954,6 +1960,17 @@
             }
           },
           {
+            "name": "View Organization Webhook Token",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"organization\"]",
+              "scopes": "[\"viewWebhookToken\"]",
+              "applyPolicies": "[\"[Lagoon] User is admin of organization\",\"[Lagoon] User is owner of organization\",\"[Lagoon] Users role for realm is Platform Organization Owner\",\"[Lagoon] Users role for realm is Platform Viewer\",\"[Lagoon] Users role for realm is Platform Owner\",\"[Lagoon] User is viewer of organization\"]"
+            }
+          },
+          {
             "name": "Manage Organization Environmnet Variables",
             "type": "scope",
             "logic": "POSITIVE",
@@ -1973,6 +1990,17 @@
               "resources": "[\"organization\"]",
               "scopes": "[\"addKey\",\"updateKey\",\"deleteKey\"]",
               "applyPolicies": "[\"[Lagoon] User is admin of organization\",\"[Lagoon] User is owner of organization\",\"[Lagoon] Users role for realm is Platform Organization Owner\",\"[Lagoon] Users role for realm is Platform Owner\"]"
+            }
+          },
+          {
+            "name": "View Project Webhook Token",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"project\"]",
+              "scopes": "[\"viewWebhookToken\"]",
+              "applyPolicies": "[\"[Lagoon] User has access to project\",\"[Lagoon] Users role for project is Maintainer\"]"
             }
           },
           {
@@ -3238,6 +3266,9 @@
           },
           {
             "name": "viewPrivateKey"
+          },
+          {
+            "name": "viewWebhookToken"
           },
           {
             "name": "updateNotification"

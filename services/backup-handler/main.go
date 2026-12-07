@@ -38,6 +38,9 @@ func main() {
 	if len(os.Getenv("GRAPHQL_ENDPOINT")) == 0 {
 		log.Fatalln("GRAPHQL_ENDPOINT not set")
 	}
+	if len(os.Getenv("BACKUP_HANDLER_TOKEN")) == 0 {
+		log.Println("BACKUP_HANDLER_TOKEN not set, requests will not be validated")
+	}
 	if len(os.Getenv("HTTP_LISTEN_PORT")) == 0 {
 		httpListenPort = "3000"
 	}
@@ -50,6 +53,7 @@ func main() {
 		JWTSubject:      os.Getenv("JWT_SUBJECT"),
 		JWTIssuer:       os.Getenv("JWT_ISSUER"),
 		Version:         os.Getenv("LAGOON_API_VERSION"),
+		Token:           os.Getenv("BACKUP_HANDLER_TOKEN"),
 	}
 
 	// set up the backup handler
