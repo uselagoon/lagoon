@@ -228,7 +228,7 @@ export const advancedTaskDefinitionArgumentById = async (
 };
 
 export const addAdvancedTaskDefinition = async (
-  root,
+  _,
   {
     input
   },
@@ -249,20 +249,10 @@ export const addAdvancedTaskDefinition = async (
     advancedTaskDefinitionArguments,
     created,
     confirmationText,
-    deployTokenInjection,
-    projectKeyInjection,
-    adminOnlyView,
-    systemWide,
   } = input;
 
   const atb = advancedTaskToolbox.advancedTaskFunctions(
     sqlClientPool, models, hasPermission, adminScopes
-  );
-
-  let projectObj = await getProjectByEnvironmentIdOrProjectId(
-    sqlClientPool,
-    environment,
-    project
   );
 
   input.deployTokenInjection = input.deployTokenInjection || false;
@@ -270,27 +260,31 @@ export const addAdvancedTaskDefinition = async (
   input.adminOnlyView = input.adminOnlyView || false;
   input.systemWide = input.systemWide || false;
 
-  await checkAdvancedTaskPermissions(input, hasPermission, models, projectObj);
-
-  validateAdvancedTaskDefinitionData(input, image, command, type);
-
   // We need to validate the incoming data
+
+  // If we have a system wide task, there should be no group/env/project
+  if(input.systemWide == true && (environment || groupName || project)) {
+    throw Error("When creating a system wide task, you cannot specify a group/project/environment");
+  }
+
   // first, we actually only want either groupName, environment, or project
   if(environment && groupName || environment && project || project && groupName) {
     throw Error("Only one of `environment`, `project`, or `groupName` should be set when creating a custom task.");
   }
 
-  // If we have a system wide task, there should be no group/env/project
-  if(systemWide == true && (environment || groupName || project)) {
-    throw Error("When creating a system wide task, you cannot specify a group/project/environment");
-  }
-
-  if(systemWide == false && (environment == null && groupName == null && project == null)) {
+  if(input.systemWide == false && (environment == null && groupName == null && project == null)) {
     throw Error("If you're trying to define a system wide task, set 'systemWide' to true, else set a target");
   }
 
+  let projectObj = await getProjectByEnvironmentIdOrProjectId(
+    sqlClientPool,
+    environment,
+    project
+  );
 
+  await checkAdvancedTaskPermissions(input, hasPermission, models, projectObj);
 
+  validateAdvancedTaskDefinitionData(input, image, command, type);
 
   //let's see if there's already an advanced task definition with this name ...
   // Note: this will all be scoped to either System, group, project, or environment
@@ -302,7 +296,7 @@ export const addAdvancedTaskDefinition = async (
       project,
       environment,
       groupName,
-      systemWide
+      input.systemWide
     )
   );
   let taskDef = R.prop(0, rows);
@@ -356,10 +350,10 @@ export const addAdvancedTaskDefinition = async (
       group_name: groupName,
       permission,
       confirmation_text: confirmationText,
-      deploy_token_injection: deployTokenInjection,
-      project_key_injection: projectKeyInjection,
-      admin_only_view: adminOnlyView,
-      system_wide: systemWide,
+      deploy_token_injection: input.deployTokenInjection,
+      project_key_injection: input.projectKeyInjection,
+      admin_only_view: input.adminOnlyView,
+      system_wide: input.systemWide,
     })
   );
 
@@ -403,24 +397,13 @@ export const addAdvancedTaskDefinition = async (
 };
 
 export const updateAdvancedTaskDefinition = async (
-  root,
+  _,
   {
     input: {
       id,
       patch,
       patch: {
-        name,
-        description,
-        image = '',
-        type,
-        service,
-        command,
-        permission,
         advancedTaskDefinitionArguments,
-        confirmationText,
-        deployTokenInjection,
-        projectKeyInjection,
-        adminOnlyView,
       }
     }
   },
@@ -434,38 +417,47 @@ export const updateAdvancedTaskDefinition = async (
     sqlClientPool, models, hasPermission, adminScopes
   );
 
-  let task = await atb.advancedTaskDefinitionById(id);
+  let oldTask = await atb.advancedTaskDefinitionById(id);
 
-  let projectObj = await getProjectByEnvironmentIdOrProjectId(
+  let oldProjectObj = await getProjectByEnvironmentIdOrProjectId(
     sqlClientPool,
-    task.environment,
-    task.project
+    oldTask.environment,
+    oldTask.project
   );
 
-
-  await checkAdvancedTaskPermissions(task, hasPermission, models, projectObj);
+  // Check permission to edit exiting task.
+  await checkAdvancedTaskPermissions(oldTask, hasPermission, models, oldProjectObj);
 
   // we will merge the patch into the advanced task to double check that the final data is still valid
-  task = {...task, ...patch};
+  const updatedTask = { ...oldTask, ...patch };
 
-  validateAdvancedTaskDefinitionData(task, task.image, task.command, task.type);
+  // Check permission to on updated task.
+  // `oldProjectObj` is used because group/project/environment are not updated.
+  // `updatedTask` is used because deployKeyInjection/adminOnlyView could be updated.
+  await checkAdvancedTaskPermissions(updatedTask, hasPermission, models, oldProjectObj);
 
-  //We actually don't want them to be able to update group, project, environment - so those aren't
+  validateAdvancedTaskDefinitionData(updatedTask, updatedTask.image, updatedTask.command, updatedTask.type);
+
   await query(
     sqlClientPool,
     Sql.updateAdvancedTaskDefinition({
       id,
       patch: {
-        name,
-        description,
-        image,
-        command,
-        service,
-        permission,
-        confirmation_text: confirmationText,
-        deploy_token_injection: deployTokenInjection,
-        project_key_injection: projectKeyInjection,
-        admin_only_view: adminOnlyView,
+        name: updatedTask.name,
+        description: updatedTask.description,
+        image: updatedTask.image,
+        command: updatedTask.command,
+        service: updatedTask.service,
+        permission: updatedTask.permission,
+        confirmationText: updatedTask.confirmationText,
+        deployTokenInjection: updatedTask.deployTokenInjection,
+        projectKeyInjection: updatedTask.projectKeyInjection,
+        adminOnlyView: updatedTask.adminOnlyView,
+        // Not updated despite GraphQL Schema allowing it:
+        // type: oldTask.type,
+        // groupName: oldTask.groupName,
+        // project: oldTask.project,
+        // environment: oldTask.environment,
       }
     })
   );
@@ -499,13 +491,12 @@ export const updateAdvancedTaskDefinition = async (
       project: '',
       event: 'api:updateTaskDefinition',
       payload: {
-        project: task.project,
+        project: updatedTask.project,
         taskDef: id
       }
     });
 
-    const atf = advancedTaskToolbox.advancedTaskFunctions(sqlClientPool, models, hasPermission, adminScopes);
-    return await atf.advancedTaskDefinitionById(id);
+    return await atb.advancedTaskDefinitionById(id);
   } catch (error) {
     throw error
   }
@@ -797,7 +788,7 @@ function validateAdvancedTaskDefinitionData(input: any, image: any, command: any
 
 async function checkAdvancedTaskPermissions(input:AdvancedTaskDefinitionInterface, hasPermission: any, models: any, projectObj: any) {
   if (isAdvancedTaskDefinitionSystemLevelTask(input)) {
-    hasPermission('advanced_task', 'create:advanced');
+    await hasPermission('advanced_task', 'create:advanced');
   } else if (getAdvancedTaskDefinitionType(input) == AdvancedTaskDefinitionType.image || input.deployTokenInjection != false || input.adminOnlyView != false) {
     //We're only going to allow administrators to add these for now ...
     await hasPermission('advanced_task', 'create:advanced');

@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "name": "lagoon-build-2ik1a",
+    "name": "lagoon-build-uoYoh1",
     "namespace": "lagoon"
   },
   "spec": {
@@ -13,7 +13,7 @@
       "name": "demo-project1",
       "environment": "pr-2",
       "environmentId": 11,
-      "uiLink": "https://ui.example.com/projects/demo-project1/demo-project1-pr-2/deployments/lagoon-build-2ik1a",
+      "uiLink": "https://ui.example.com/projects/demo-project1/demo-project1-pr-2/deployments/lagoon-build-uoYoh1",
       "gitUrl": "git@github.com:amazeeio/lagoon-nginx-example.git",
       "routerPattern": "${project}.${environment}.example.com",
       "environmentType": "development",

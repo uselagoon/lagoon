@@ -10,7 +10,8 @@ export const Sql = {
     quotaGroup,
     quotaNotification,
     quotaEnvironment,
-    quotaRoute
+    quotaRoute,
+    webhookToken,
   }: {
     id?: number;
     name: string;
@@ -21,6 +22,7 @@ export const Sql = {
     quotaNotification?: number;
     quotaEnvironment?: number;
     quotaRoute?: number;
+    webhookToken: string;
   }) =>
     knex('organization')
       .insert({
@@ -33,6 +35,7 @@ export const Sql = {
         quotaNotification,
         quotaEnvironment,
         quotaRoute,
+        webhookToken,
       })
       .toString(),
   updateProjectOrganization: ({

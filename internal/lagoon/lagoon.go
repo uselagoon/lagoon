@@ -271,7 +271,7 @@ func addVarIfNotExist(envVars *[]schema.EnvKeyValue, envVar schema.EnvKeyValue) 
 	}
 }
 
-func getBAASBucketName(project schema.Project, deploytarget schema.DeployTarget) (string, bool) {
+func getBAASBucketName(project Project, deploytarget schema.DeployTarget) (string, bool) {
 	for _, v := range project.EnvVariables {
 		if v.Name == "LAGOON_BAAS_BUCKET_NAME" {
 			return v.Value, false

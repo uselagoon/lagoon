@@ -8,7 +8,7 @@ import { knex } from '../../util/db';
 import { logger } from '../../loggers/logger';
 import crypto from 'crypto';
 import { getUserProjectIdsFromRoleProjectIds } from '../../util/auth';
-import { AuditType } from '@lagoon/commons/dist/types';
+import { AuditType, FactFilterConnective, FactFilterLHSTarget } from '@lagoon/commons/dist/types';
 import { AuditLog } from '../audit/types';
 
 export const getFactsByEnvironmentId: ResolverFn = async (
@@ -675,17 +675,8 @@ const buildConditionsForFactSearchQuery = (filterDetails: any, factQuery: any, p
       let { lhsTarget, name } = filter;
 
       let tabName = `env${i}`;
-      if (lhsTarget == "project") {
-        switch (name) {
-          case ("id"):
-            break;
-          case ("name"):
-            break;
-          default:
-            throw Error(`lhsTarget "${name}" unsupported`);
-        }
-      } else {
-        if (filterDetails.filterConnective == 'AND') {
+      if (lhsTarget !== FactFilterLHSTarget.PROJECT) {
+        if (filterDetails.filterConnective === FactFilterConnective.AND) {
           factQuery = factQuery.innerJoin(`environment_fact as ${tabName}`, 'environment.id', `${tabName}.environment`);
         } else {
           factQuery = factQuery.leftJoin(`environment_fact as ${tabName}`, 'environment.id', `${tabName}.environment`);
@@ -695,7 +686,12 @@ const buildConditionsForFactSearchQuery = (filterDetails: any, factQuery: any, p
 
     const builderFactory = (filter, i) => (builder) => {
       let { lhsTarget, name, contains } = filter;
-      if (lhsTarget == "PROJECT") {
+      if (lhsTarget === FactFilterLHSTarget.PROJECT) {
+        // Only the `id` and `name` columns can be used to filter.
+        if (!['id', 'name'].includes(name)) {
+          throw Error(`lhsTarget "${name}" unsupported`);
+        }
+
         builder = builder.andWhere(`project.${name}`, 'like', `${predicateRHSProcess('CONTAINS', contains)}`);
       } else {
         let tabName = `env${i}`;
@@ -707,7 +703,7 @@ const buildConditionsForFactSearchQuery = (filterDetails: any, factQuery: any, p
 
     factQuery.andWhere(innerBuilder => {
       filterDetails.filters.forEach((filter, i) => {
-        if (filterDetails.filterConnective == 'AND') {
+        if (filterDetails.filterConnective === FactFilterConnective.AND) {
           innerBuilder = innerBuilder.andWhere(builderFactory(filter, i));
         } else {
           innerBuilder = innerBuilder.orWhere(builderFactory(filter, i));

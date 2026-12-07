@@ -10,6 +10,7 @@
                 "deploymentsDisabled": 0,
                 "developmentBuildPriority": 5,
                 "developmentEnvironmentsLimit": 5,
+                "webhookToken": "fake-webhook-token",
                 "envVariables": [
                     {
                         "name": "SSMTP_MAILHUB",
@@ -83,7 +84,7 @@
                         }
                     }
                 ],
-                "gitUrl": "git@62cfac0b10da:root/example-project.git",
+                "gitUrl": "git@github.com:amazeeio/lagoon-nginx-example.git",
                 "id": 18,
                 "name": "demo-project1",
                 "openshift": {

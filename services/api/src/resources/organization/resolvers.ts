@@ -12,12 +12,13 @@ import { Helpers as notificationHelpers } from '../notification/helpers';
 import { Helpers as groupHelpers } from '../group/helpers';
 import { AuditType } from '@lagoon/commons/dist/types';
 import validator from 'validator';
-import { validateKey, generatePrivateKey as genpk } from '../../util/func';
+import { validateKey, generatePrivateKey as genpk, validateWebhookToken } from '../../util/func';
 import { AuditLog } from '../audit/types';
 import {
   EVENTS,
   createOrganizationFilteredSubscriber
 } from '../../clients/pubSub';
+import crypto from 'crypto';
 
 const isValidName = value => {
   if (validator.matches(value, /[^0-9a-z-]/)) {
@@ -44,6 +45,11 @@ export const addOrganization: ResolverFn = async (
     const org = await query(sqlClientPool, Sql.selectOrganizationByName(input.name));
     // if no organization found, create it
     if (R.length(org) == 0) {
+      validateWebhookToken(input.webhookToken);
+      if (!input.webhookToken) {
+        const webhookToken = crypto.randomBytes(32).toString('hex')
+        input.webhookToken = webhookToken;
+      }
       const { insertId } = await query(sqlClientPool, Sql.insertOrganization(input));
       const rows = await query(sqlClientPool, Sql.selectOrganization(insertId));
 
@@ -256,8 +262,35 @@ export const updateOrganization: ResolverFn = async (
       throw new Error('input.patch requires at least 1 attribute');
     }
 
-    await query(sqlClientPool, Sql.updateOrganization(input));
+    // validate webhookToken if one is provided
+    validateWebhookToken(input.patch.webhookToken);
+
     const rows = await query(sqlClientPool, Sql.selectOrganization(oid));
+
+    if (input.patch.webhookToken || input.patch.webhookToken === "" || input.patch.webhookToken === null) {
+      // log whenever the webhooktoken is changed
+      if (input.patch.webhookToken === "" || input.patch.webhookToken === null) {
+        throw new Error('cannot remove organization webhook token');
+      }
+      const auditLog: AuditLog = {
+        resource: {
+          id: R.prop(0, rows).id.toString(),
+          type: AuditType.ORGANIZATION,
+          details: R.prop(0, rows).name,
+        },
+        organizationId: rows[0].id.toString(),
+      };
+      userActivityLogger(`User updated organization ${R.prop(0, rows).name} webhook token`, {
+        project: '',
+        organization: input.organization,
+        event: 'api:updateOrganizationWebhookToken',
+        payload: {
+          ...auditLog,
+        }
+      });
+    }
+
+    await query(sqlClientPool, Sql.updateOrganization(input));
 
     const auditLog: AuditLog = {
       resource: {
@@ -267,6 +300,7 @@ export const updateOrganization: ResolverFn = async (
       },
       organizationId: rows[0].id.toString(),
     };
+    delete input.patch.webhookToken // remove token from audit payload
     userActivityLogger(`User updated organization ${R.prop(0, rows).name}`, {
       project: '',
       organization: input.organization,
@@ -279,7 +313,8 @@ export const updateOrganization: ResolverFn = async (
       }
     });
 
-    return R.prop(0, rows);
+    const result = await query(sqlClientPool, Sql.selectOrganization(oid));
+    return R.prop(0, result);
 };
 
 export const getOrganizationById: ResolverFn = async (
@@ -304,6 +339,18 @@ export const getOrganizationById: ResolverFn = async (
     }
 
     return orgResult;
+};
+
+export const getOrganizationWebhookToken: ResolverFn = async (
+  organization,
+  _args,
+  { hasPermission }
+) => {
+  await hasPermission('organization', 'viewWebhookToken', {
+    organization: organization.id,
+  });
+
+  return organization.webhookToken;
 };
 
 export const getOrganizationByName: ResolverFn = async (

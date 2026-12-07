@@ -1,0 +1,63 @@
+{
+    "object_kind": "push",
+    "event_name": "push",
+    "before": "0000000000000000000000000000000000000000",
+    "after": "dd093d37d794ab22b72eab8e894e8c73d8cc0460",
+    "ref": "refs/heads/test-branch",
+    "ref_protected": false,
+    "checkout_sha": "dd093d37d794ab22b72eab8e894e8c73d8cc0460",
+    "message": null,
+    "user_id": 1,
+    "user_name": "Administrator",
+    "user_username": "root",
+    "user_email": null,
+    "user_avatar": "https://www.gravatar.com/avatar/258d8dc916db8cea2cafb6c3cd0cb0246efe061421dbd83ec3a350428cabda4f?s=80&d=identicon",
+    "project_id": 1,
+    "project": {
+        "id": 1,
+        "name": "example-project2",
+        "description": null,
+        "web_url": "http://62cfac0b10da/root/example-project2",
+        "avatar_url": null,
+        "git_ssh_url": "git@62cfac0b10da:root/example-project2.git",
+        "git_http_url": "http://62cfac0b10da/root/example-project2.git",
+        "namespace": "Administrator",
+        "visibility_level": 0,
+        "path_with_namespace": "root/example-project2",
+        "default_branch": "main",
+        "ci_config_path": null,
+        "homepage": "http://62cfac0b10da/root/example-project2",
+        "url": "git@62cfac0b10da:root/example-project2.git",
+        "ssh_url": "git@62cfac0b10da:root/example-project2.git",
+        "http_url": "http://62cfac0b10da/root/example-project2.git"
+    },
+    "commits": [
+        {
+            "id": "dd093d37d794ab22b72eab8e894e8c73d8cc0460",
+            "message": "Edit README.md",
+            "title": "Edit README.md",
+            "timestamp": "2025-08-31T22:07:13+00:00",
+            "url": "http://62cfac0b10da/root/example-project2/-/commit/dd093d37d794ab22b72eab8e894e8c73d8cc0460",
+            "author": {
+                "name": "Administrator",
+                "email": "admin@example.com"
+            },
+            "added": [],
+            "modified": [
+                "README.md"
+            ],
+            "removed": []
+        }
+    ],
+    "total_commits_count": 1,
+    "push_options": {},
+    "repository": {
+        "name": "example-project2",
+        "url": "git@62cfac0b10da:root/example-project2.git",
+        "description": null,
+        "homepage": "http://62cfac0b10da/root/example-project2",
+        "git_http_url": "http://62cfac0b10da/root/example-project2.git",
+        "git_ssh_url": "git@62cfac0b10da:root/example-project2.git",
+        "visibility_level": 0
+    }
+}
