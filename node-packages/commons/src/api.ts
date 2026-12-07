@@ -78,6 +78,7 @@ export interface Kubernetes {
   name: string;
   routerPattern: string;
   sharedBaasBucketName: string;
+  sshCoreEnabled: boolean;
   sshHost: string;
   sshPort: string;
   token: string;
@@ -952,6 +953,7 @@ type DeployTargetMinimalFragment = Pick<
   | 'buildImage'
   | 'disabled'
   | 'sharedBaasBucketName'
+  | 'sshCoreEnabled'
   | 'monitoringConfig'
 >;
 
@@ -963,6 +965,7 @@ fragment on Openshift {
   buildImage
   disabled
   sharedBaasBucketName
+  sshCoreEnabled
   monitoringConfig
 }
 `);

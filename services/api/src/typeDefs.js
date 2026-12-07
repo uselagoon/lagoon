@@ -537,6 +537,10 @@ const typeDefs = gql`
     buildImage: String
     sharedBaasBucketName: String
     disabled: Boolean
+    """
+    Whether the ssh-core service is enabled for this deploy target (defaults to true)
+    """
+    sshCoreEnabled: Boolean
   }
 
   type Kubernetes {
@@ -556,6 +560,10 @@ const typeDefs = gql`
     buildImage: String
     sharedBaasBucketName: String
     disabled: Boolean
+    """
+    Whether the ssh-core service is enabled for this deploy target (defaults to true)
+    """
+    sshCoreEnabled: Boolean
   }
 
   type NotificationMicrosoftTeams {
@@ -2418,6 +2426,10 @@ const typeDefs = gql`
     buildImage: String
     sharedBaasBucketName: String
     disabled: Boolean
+    """
+    Whether the ssh-core service is enabled for this deploy target (defaults to true)
+    """
+    sshCoreEnabled: Boolean
   }
 
   input AddKubernetesInput {
@@ -2439,6 +2451,10 @@ const typeDefs = gql`
     buildImage: String
     sharedBaasBucketName: String
     disabled: Boolean
+    """
+    Whether the ssh-core service is enabled for this deploy target (defaults to true)
+    """
+    sshCoreEnabled: Boolean
   }
 
   input DeleteOpenshiftInput {
@@ -2659,6 +2675,10 @@ const typeDefs = gql`
     buildImage: String
     sharedBaasBucketName: String
     disabled: Boolean
+    """
+    Whether the ssh-core service is enabled for this deploy target (defaults to true)
+    """
+    sshCoreEnabled: Boolean
   }
 
   input UpdateOpenshiftInput {
@@ -2684,6 +2704,10 @@ const typeDefs = gql`
     buildImage: String
     sharedBaasBucketName: String
     disabled: Boolean
+    """
+    Whether the ssh-core service is enabled for this deploy target (defaults to true)
+    """
+    sshCoreEnabled: Boolean
   }
 
   input UpdateKubernetesInput {
