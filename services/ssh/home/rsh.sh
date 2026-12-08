@@ -100,8 +100,8 @@ fi
 # consoleUrl is only used by ssh-core, so a deploy target without one has ssh-core disabled
 # (e.g. in favour of ssh-portal). jq --raw-output renders a null value as the string "null".
 if [[ -z "$CLUSTER_CONSOLE" || "$CLUSTER_CONSOLE" == "null" ]]; then
-  echo "${UUID}: SSH core service is disabled for deploy target='${CLUSTER_NAME}' project='${PROJECT}' (no consoleUrl set)" >> /proc/1/fd/1
-  echo "${UUID}: SSH access through this service is disabled for the deploy target of $PROJECT"
+  echo "${UUID}: SSH core service is disabled for project='${PROJECT}'" >> /proc/1/fd/1
+  echo "${UUID}: SSH access through this service is disabled for project $PROJECT - please use the ssh-portal instead"
   exit 1
 fi
 
