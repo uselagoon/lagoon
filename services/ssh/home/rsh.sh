@@ -113,7 +113,9 @@ else
   SERVICE=cli
 fi
 
-echo "${UUID}: Incoming Remote Shell Connection: project='${PROJECT}' cluster='${CLUSTER_NAME}' service='${SERVICE}' container='${CONTAINER}' command='$*'"  >> /proc/1/fd/1
+SSH_FINGERPRINT=$(ssh-keygen -lf - <<< "$USER_SSH_KEY" 2>> /proc/1/fd/1 | awk '{print $2}')
+
+echo "${UUID}: Incoming Remote Shell Connection: project='${PROJECT}' cluster='${CLUSTER_NAME}' service='${SERVICE}' container='${CONTAINER}' key='${SSH_FINGERPRINT}' command='$*'"  >> /proc/1/fd/1
 
 # This only happens on local development with minishift.
 # Login as developer:deveeloper and get the token
