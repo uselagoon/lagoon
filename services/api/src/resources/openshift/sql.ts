@@ -14,8 +14,7 @@ export const Sql = {
     cloudProvider,
     cloudRegion,
     buildImage,
-    sharedBaasBucketName,
-    sshCoreEnabled
+    sharedBaasBucketName
   }: {
     id?: number;
     name: string;
@@ -30,7 +29,6 @@ export const Sql = {
     cloudRegion?: string;
     buildImage?: string;
     sharedBaasBucketName?: string;
-    sshCoreEnabled?: boolean;
   }) =>
     knex('openshift')
       .insert({
@@ -46,8 +44,7 @@ export const Sql = {
         cloudProvider,
         cloudRegion,
         buildImage,
-        sharedBaasBucketName,
-        sshCoreEnabled
+        sharedBaasBucketName
       })
       .toString(),
   updateOpenshift: ({

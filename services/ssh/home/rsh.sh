@@ -74,14 +74,12 @@ ADMIN_GRAPHQL="query getEnvironmentByOpenshiftProjectName {
         consoleUrl
         token
         name
-        sshCoreEnabled
       }
     }
     openshift {
       consoleUrl
       token
       name
-      sshCoreEnabled
     }
   }
 }"
@@ -92,19 +90,17 @@ ADMIN_ENVIRONMENT=$(curl -s -XPOST -H 'Content-Type: application/json' -H "$ADMI
 CLUSTER_CONSOLE=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.openshift.consoleUrl')
 CLUSTER_TOKEN=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.openshift.token')
 CLUSTER_NAME=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.openshift.name')
-SSH_CORE_ENABLED=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.openshift.sshCoreEnabled')
 # if no cluster is found at the environment level (introduced in lagoon2.1) then grab what is at the project level
 if [[ -z ${CLUSTER_NAME} ]]; then
   CLUSTER_CONSOLE=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.project.openshift.consoleUrl')
   CLUSTER_TOKEN=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.project.openshift.token')
   CLUSTER_NAME=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.project.openshift.name')
-  SSH_CORE_ENABLED=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.project.openshift.sshCoreEnabled')
 fi
 
-# Refuse the connection if ssh-core has been disabled for this deploy target.
-# Only an explicit false disables it; anything else (true, null) keeps it enabled.
-if [[ "$SSH_CORE_ENABLED" == "false" ]]; then
-  echo "${UUID}: SSH core service is disabled for deploy target='${CLUSTER_NAME}' project='${PROJECT}'"  >> /proc/1/fd/1
+# consoleUrl is only used by ssh-core, so a deploy target without one has ssh-core disabled
+# (e.g. in favour of ssh-portal). jq --raw-output renders a null value as the string "null".
+if [[ -z "$CLUSTER_CONSOLE" || "$CLUSTER_CONSOLE" == "null" ]]; then
+  echo "${UUID}: SSH core service is disabled for deploy target='${CLUSTER_NAME}' project='${PROJECT}' (no consoleUrl set)" >> /proc/1/fd/1
   echo "${UUID}: SSH access through this service is disabled for the deploy target of $PROJECT"
   exit 1
 fi
