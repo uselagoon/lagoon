@@ -8,10 +8,12 @@ ARG TARGETOS
 ARG TARGETARCH
 
 # Build
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -a -o taskrunner .
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -o taskrunner .
 
 # Add lagoon-sync - need to test this will work
-FROM golang:1.25-alpine3.22 AS syncer
+FROM --platform=linux/amd64 golang:1.25-alpine3.22 AS syncer
+ARG TARGETOS
+ARG TARGETARCH
 ARG LAGOON_SYNC_GIT_BRANCH
 RUN apk add --no-cache git
 WORKDIR /go/src/github.com/uselagoon/lagoon-sync

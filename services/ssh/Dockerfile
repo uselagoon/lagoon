@@ -1,6 +1,16 @@
 ARG UPSTREAM_REPO
 ARG UPSTREAM_TAG
 FROM ${UPSTREAM_REPO:-uselagoon}/commons:${UPSTREAM_TAG:-latest} AS commons
+FROM ubuntu:22.04 AS nss-builder
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y build-essential
+COPY services/ssh/libnss-ato-master.tar.gz /tmp/libnss-ato-master.tar.gz
+RUN mkdir /tmp/libnss-ato \
+    && tar -xzf /tmp/libnss-ato-master.tar.gz -C /tmp/libnss-ato --strip-components=1 \
+    && cd /tmp/libnss-ato/ \
+    && make \
+    && make install DESTDIR=/out
+
 FROM ubuntu:22.04
 
 ARG LAGOON_VERSION
@@ -27,7 +37,7 @@ ENV TMPDIR=/tmp \
 
 ARG DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y curl build-essential ssh curl vim jq python3-jwt
+RUN apt-get update && apt-get install -y curl ssh curl vim jq python3-jwt
 
 ENV LAGOON=ssh \
     KUBECTL_VERSION=v1.25.0 \
@@ -41,17 +51,9 @@ RUN architecture=$(case $(uname -m) in x86_64 | amd64) echo "amd64" ;; aarch64 |
 RUN architecture=$(case $(uname -m) in x86_64 | amd64) echo "amd64" ;; aarch64 | arm64 | armv8) echo "arm64" ;; *) echo "amd64" ;; esac) \
     && curl -sL https://github.com/krallin/tini/releases/download/v0.19.0/tini-${architecture} -o /sbin/tini && chmod a+x /sbin/tini
 
-COPY services/ssh/libnss-ato-master.tar.gz /tmp/libnss-ato-master.tar.gz
+COPY --from=nss-builder /out/ /
 
-RUN mkdir /tmp/libnss-ato \
-    && tar -xzf /tmp/libnss-ato-master.tar.gz -C /tmp/libnss-ato --strip-components=1 \
-    && cd /tmp/libnss-ato/ \
-    && make \
-    && make install \
-    && rm -rf /tmp/libnss-ato-master.tar.gz /tmp/libnss-ato
-
-RUN apt-get remove --purge -y build-essential \
-    && apt-get autoremove -y \
+RUN apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Reproduce behavior of Alpine: Run Bash as sh
