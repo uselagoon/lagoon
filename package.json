@@ -16,7 +16,9 @@
     "yarn-audit-fix": "^10.1.0"
   },
   "resolutions": {
-    "handlebars": "4.7.10"
+    "handlebars": "4.7.10",
+    "**/@typescript-eslint/typescript-estree/minimatch": "^9.0.9",
+    "**/synp/lodash": "^4.18.1"
   },
   "scripts": {
     "glow": "glow check"
