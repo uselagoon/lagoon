@@ -5900,7 +5900,14 @@
 <p>Development of Lagoon locally can now be performed on a local Kubernetes cluster, or via Docker Compose (as a fallback).</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The full Lagoon stack relies on a range of upstream projects which are currently incompatible with ARM-based architectures, such as the the M1/M2 Apple Silicon-based machines. For this reason, running or developing <code>lagoon-core</code> or <code>lagoon-remote</code> locally on these architectures is not currently supported. See https://github.com/uselagoon/lagoon/issues/3189 for more information.</p>
+<p>The full Lagoon stack runs on ARM-based machines, such as Apple Silicon Macs, with a few differences from an amd64 machine:</p>
+<ul>
+<li>Harbor has no arm64 images, so the local stack installs an unauthenticated registry instead, and Harbor integrations can't be tested. See <a href="#harbor-or-unauthenticated-registry">Harbor or unauthenticated registry</a>.</li>
+<li>The MongoDB DBaaS provider isn't installed on macOS or arm64. The MariaDB and PostgreSQL providers are.</li>
+<li>On macOS, the cluster's addresses are only reachable through a tunnel into the Docker VM. See <a href="#macos-docker-networking">MacOS Docker Networking</a>.</li>
+<li>Production clusters usually run on amd64, so some behaviour can differ from what you see locally.</li>
+</ul>
+<p>See <a href="https://github.com/uselagoon/lagoon/issues/3189">https://github.com/uselagoon/lagoon/issues/3189</a> for the background.</p>
 </div>
 <h2 id="required-command-line-tools">Required command line tools<a class="headerlink" href="#required-command-line-tools" title="Permanent link">#</a></h2>
 <p>Some tools are required that are not downloaded/linked by the makefile, some systems may have these installed already.</p>
@@ -5930,6 +5937,10 @@
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a># Stop the service
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>$ sudo brew services stop chipmk/tap/docker-mac-net-connect
 </span></code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Docker Desktop's Resource Saver stops the Docker VM when no containers have run for a while (5 minutes by default). When the VM starts again, docker-mac-net-connect may not set its tunnel back up, as reported in <a href="https://github.com/chipmk/docker-mac-net-connect/issues/36">chipmk/docker-mac-net-connect#36</a>. If the cluster's addresses stop answering or image pushes to the local registry time out, restart the tunnel with <code>sudo brew services restart chipmk/tap/docker-mac-net-connect</code>. Turning Resource Saver off, or increasing its timeout, in Docker Desktop under Settings &gt; Resources &gt; Advanced avoids it.</p>
+</div>
 <h2 id="build-lagoon-locally">Build Lagoon Locally<a class="headerlink" href="#build-lagoon-locally" title="Permanent link">#</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
