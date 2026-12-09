@@ -97,6 +97,14 @@ if [[ -z ${CLUSTER_NAME} ]]; then
   CLUSTER_NAME=$(echo $ADMIN_ENVIRONMENT | jq --raw-output '.data.environmentByOpenshiftProjectName.project.openshift.name')
 fi
 
+# consoleUrl is only used by ssh-core, so a deploy target without one has ssh-core disabled
+# (e.g. in favour of ssh-portal). jq --raw-output renders a null value as the string "null".
+if [[ -z "$CLUSTER_CONSOLE" || "$CLUSTER_CONSOLE" == "null" ]]; then
+  echo "${UUID}: SSH core service is disabled for project='${PROJECT}'" >> /proc/1/fd/1
+  echo "${UUID}: SSH access through this service is disabled for project $PROJECT - please use the ssh-portal instead"
+  exit 1
+fi
+
 ##
 ## Check if we have a service and container given, if yes use them.
 ## Fallback is the cli service
