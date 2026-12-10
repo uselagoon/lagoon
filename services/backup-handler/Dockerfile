@@ -12,7 +12,7 @@ COPY services/backup-handler services/backup-handler
 ARG TARGETOS
 ARG TARGETARCH
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -a -o backup-handler ./services/backup-handler
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -o backup-handler ./services/backup-handler
 
 # put the binary into container
 # use the commons image to get entrypoints

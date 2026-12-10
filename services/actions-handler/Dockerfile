@@ -11,7 +11,7 @@ COPY services/actions-handler services/actions-handler
 ARG TARGETOS
 ARG TARGETARCH
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -a -o actions-handler ./services/actions-handler
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -o actions-handler ./services/actions-handler
 
 # put the binary into container
 # use the commons image to get entrypoints

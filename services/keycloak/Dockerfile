@@ -9,15 +9,18 @@ RUN mkdir -p /mnt/rootfs
 RUN dnf install --installroot /mnt/rootfs nc jq openssl curl unzip --releasever 9 --setopt install_weak_deps=false --nodocs -y; dnf --installroot /mnt/rootfs clean all
 
 # Stage: Package custom script providers
-ARG UPSTREAM_REPO
-ARG UPSTREAM_TAG
-FROM ${UPSTREAM_REPO:-uselagoon}/commons:${UPSTREAM_TAG:-latest} AS commons
+FROM --platform=$BUILDPLATFORM alpine:3 AS scripts
 
 RUN apk add --no-cache zip
 
 COPY javascript /tmp/lagoon-scripts
 
 RUN cd /tmp/lagoon-scripts && zip -r ../lagoon-scripts.jar *
+
+# Stage: Lagoon commons files
+ARG UPSTREAM_REPO
+ARG UPSTREAM_TAG
+FROM ${UPSTREAM_REPO:-uselagoon}/commons:${UPSTREAM_TAG:-latest} AS commons
 
 # Stage: Build the keycloak image
 FROM quay.io/keycloak/keycloak:26.7.2
@@ -97,7 +100,7 @@ COPY entrypoints/default-keycloak-entrypoint.sh /lagoon/entrypoints/99-default-k
 COPY startup-scripts /opt/keycloak/startup-scripts
 COPY themes/lagoon /opt/keycloak/themes/lagoon
 COPY themes/lagoon-v2 /opt/keycloak/themes/lagoon-v2
-COPY --from=commons /tmp/lagoon-scripts.jar /opt/keycloak/providers/lagoon-scripts.jar
+COPY --from=scripts /tmp/lagoon-scripts.jar /opt/keycloak/providers/lagoon-scripts.jar
 COPY --from=builder /target/custom-protocol-mapper-1.1.1.jar /opt/keycloak/providers/custom-protocol-mapper-1.1.1.jar
 
 COPY lagoon-realm-base-import.json /lagoon/seed/lagoon-realm-base-import.json

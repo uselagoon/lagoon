@@ -351,6 +351,26 @@ webhooks-test-services-up: main-test-services-up $(foreach image,$(webhooks-test
 publish-testlagoon-images:
 	PLATFORMS=$(PUBLISH_PLATFORM_ARCH) DATABASE_VENDOR=$(DATABASE_VENDOR) DATABASE_DOCKERFILE=$(DATABASE_DOCKERFILE) IMAGE_REPO=docker.io/testlagoon TAG=$(BRANCH_NAME) LAGOON_VERSION=$(LAGOON_VERSION) LAGOON_SYNC_GIT_BRANCH=$(LAGOON_SYNC_GIT_BRANCH) docker buildx bake -f docker-bake.hcl --builder $(CI_BUILD_TAG) --set '*.attest=type=sbom' --push
 
+# publish arm64 images (with SBOM attestations, as the amd64 publish does) then merges
+# them into the already published amd64 tags so each tag is multiarch.
+# publish-testlagoon-images PUBLISH_PLATFORM_ARCH=linux/amd64 must run first for BRANCH_NAME.
+ARM_PUBLISH_ENV = PLATFORMS=linux/arm64 DATABASE_VENDOR=$(DATABASE_VENDOR) DATABASE_DOCKERFILE=$(DATABASE_DOCKERFILE) IMAGE_REPO=docker.io/testlagoon TAG=$(BRANCH_NAME) LAGOON_VERSION=$(LAGOON_VERSION) LAGOON_SYNC_GIT_BRANCH=$(LAGOON_SYNC_GIT_BRANCH)
+
+.PHONY: publish-testlagoon-arm-images
+publish-testlagoon-arm-images: local-dev/jq
+	set -e; \
+	meta=$$(mktemp); \
+	outputs=$$($(ARM_PUBLISH_ENV) docker buildx bake -f docker-bake.hcl --print | ./local-dev/jq -r '.target | to_entries[] | select(.value.tags != null) | "--set \(.key).output=type=image,name=\(.value.tags[0] | sub(":[^:/]*$$"; "")),push-by-digest=true,name-canonical=true,push=true"'); \
+	$(ARM_PUBLISH_ENV) docker buildx bake -f docker-bake.hcl --builder $(CI_BUILD_TAG) --set '*.attest=type=sbom' --set '*.tags=' $$outputs --metadata-file $$meta; \
+	for target in $$(./local-dev/jq -r 'keys[]' $$meta); do \
+		digest=$$(./local-dev/jq -r --arg target $$target '.[$$target]["containerimage.digest"]' $$meta); \
+		repo=$$(./local-dev/jq -r --arg target $$target '.[$$target]["image.name"] // empty' $$meta); \
+		if [ -z "$$repo" ] || [ "$$digest" = "null" ]; then continue; fi; \
+		if docker buildx imagetools inspect $$repo:$(BRANCH_NAME) | grep -q 'Platform: *linux/arm64'; then echo "$$repo:$(BRANCH_NAME) already has arm64"; continue; fi; \
+		docker buildx imagetools create -t $$repo:$(BRANCH_NAME) $$repo:$(BRANCH_NAME) $$repo@$$digest; \
+	done; \
+	rm -f $$meta
+
 # tag and push all images
 
 .PHONY: publish-uselagoon-images

@@ -11,7 +11,7 @@ COPY services/logs2notifications services/logs2notifications
 ARG TARGETOS
 ARG TARGETARCH
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -a -o logs2notifications ./services/logs2notifications
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -o logs2notifications ./services/logs2notifications
 
 # put the binary into container
 # use the commons image to get entrypoints

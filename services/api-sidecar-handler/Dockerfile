@@ -16,7 +16,7 @@ COPY services/api-sidecar-handler/internal/server services/api-sidecar-handler/i
 ARG TARGETOS
 ARG TARGETARCH
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -a -o api-sidecar-handler services/api-sidecar-handler/cmd/main.go
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -o api-sidecar-handler services/api-sidecar-handler/cmd/main.go
 
 # put the binary into container
 # use the commons image to get entrypoints

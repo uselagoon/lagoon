@@ -192,13 +192,10 @@ pipeline {
       }
       steps {
         retry(3) {
-          timeout(time: 15, unit: 'MINUTES') {
-            sh script: "make -j$NPROC -O build PLATFORM_ARCH=linux/arm64", label: "Building arm images"
-          }
-        }
-        retry(3) {
           sh script: 'docker login -u amazeeiojenkins -p $PASSWORD', label: "Docker login"
-          sh script: "timeout 12m make -O publish-testlagoon-images PUBLISH_PLATFORM_ARCH=linux/arm64,linux/amd64 BRANCH_NAME=${SAFEBRANCH_NAME}", label: "Publishing built images"
+          timeout(time: 15, unit: 'MINUTES') {
+            sh script: "make -O publish-testlagoon-arm-images BRANCH_NAME=${SAFEBRANCH_NAME}", label: "Publishing arm images and merging into multiarch tags"
+          }
         }
       }
     }

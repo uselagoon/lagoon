@@ -17,7 +17,7 @@ COPY services/webhook-handler/internal/gitlab services/webhook-handler/internal/
 ARG TARGETOS
 ARG TARGETARCH
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -a -o webhook-handler services/webhook-handler/cmd/main.go
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -o webhook-handler services/webhook-handler/cmd/main.go
 
 # put the binary into container
 # use the commons image to get entrypoints
