@@ -1,4 +1,5 @@
 import * as R from 'ramda';
+import { decryptValue } from '../env-variables/crypto';
 import validator from 'validator';
 import { ResolverFn } from '../';
 import { logger } from '../../loggers/logger';
@@ -2061,9 +2062,14 @@ async function copyProjectVariablesFromProject(input: copyProjectVariables) {
   const sourceVariables = await query(input.sqlClientPool, knex('env_vars').where('project', input.sourceProjectId).toString());
   const destinationVariables = await query(input.sqlClientPool, knex('env_vars').where('project', input.destinationProjectId).toString());
   for (const item of sourceVariables) {
+    if (destinationVariables.some(d => d.name === item.name && d.hidden)) {
+      throw new Error(`Variable "${item.name}" is hidden in the destination and cannot be changed.`);
+    }
+  }
+  for (const item of sourceVariables) {
     // this may need some adjusting for better error handling if the destination has variables with the same name with different scopes
     // but for fresh destinations, this works fine
-    const exists = destinationVariables.some(d => d.name === item.name && d.value === item.value && d.scope === item.scope);
+    const exists = destinationVariables.some(d => d.name === item.name && decryptValue(d.value) === decryptValue(item.value) && d.scope === item.scope);
     if (!exists) {
       delete(item.id)
       item.project = input.destinationProjectId
@@ -2122,9 +2128,14 @@ async function copyEnvironmentVariablesFromProject(input: copyEnvironmentVariabl
   const sourceVariables = await query(input.sqlClientPool, knex('env_vars').where('environment', input.sourceEnvironmentId).toString());
   const destinationVariables = await query(input.sqlClientPool, knex('env_vars').where('environment', input.destinationEnvironmentId).toString());
   for (const item of sourceVariables) {
+    if (destinationVariables.some(d => d.name === item.name && d.hidden)) {
+      throw new Error(`Variable "${item.name}" is hidden in the destination and cannot be changed.`);
+    }
+  }
+  for (const item of sourceVariables) {
     // this may need some adjusting for better error handling if the destination has variables with the same name with different scopes
     // but for fresh destinations, this works fine
-    const exists = destinationVariables.some(d => d.name === item.name && d.value === item.value && d.scope === item.scope);
+    const exists = destinationVariables.some(d => d.name === item.name && decryptValue(d.value) === decryptValue(item.value) && d.scope === item.scope);
     if (!exists) {
       delete(item.id)
       item.environment = input.destinationEnvironmentId

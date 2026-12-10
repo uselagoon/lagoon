@@ -376,6 +376,29 @@ mutation PopulateApi {
     id
   }
 
+  UIOrg1Envvar: addOrUpdateEnvVariableByName(
+    input: {
+      organization: "lagoon-ci-organization"
+      scope: RUNTIME
+      name: "ENABLE_SOMETHING"
+      value: "true"
+    }
+  ) {
+    id
+  }
+
+  UIOrg2Envvar: addOrUpdateEnvVariableByName(
+    input: {
+      organization: "lagoon-ci-organization"
+      scope: RUNTIME
+      name: "HIDDEN_VARIABLE"
+      value: "dont look at me"
+      hidden: true
+    }
+  ) {
+    id
+  }
+
   UIOrganization2AddViewer: addAdminToOrganization(input: {user: {email: "orgviewer@example.com"}, organization: {id: 2}, role: VIEWER}) {
     id
   }
@@ -421,6 +444,19 @@ mutation PopulateApi {
       scope: RUNTIME
       name: "SSMTP_MAILHUB"
       value: "mxout.lagoon.svc:25"
+    }
+  ) {
+    id
+  }
+
+  # Add mailhub service
+  UIProject3Envvar: addOrUpdateEnvVariableByName(
+    input: {
+      project: "lagoon-demo-org"
+      scope: RUNTIME
+      name: "HIDDEN_VARIABLE"
+      value: "dont look at me"
+      hidden: true
     }
   ) {
     id

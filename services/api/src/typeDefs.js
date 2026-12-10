@@ -1153,6 +1153,7 @@ const typeDefs = gql`
     scope: String
     name: String
     value: String
+    hidden: Boolean
     updated: String
   }
 
@@ -2823,6 +2824,10 @@ const typeDefs = gql`
   input EnvVariableByNameInput {
     name: String!
     value: String!
+    """
+    If true, the value is write-only: it can not be retrieved through the API
+    """
+    hidden: Boolean
     scope: EnvVariableScope
     organization: String
     project: String
