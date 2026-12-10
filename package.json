@@ -13,10 +13,11 @@
   ],
   "devDependencies": {
     "prettier": "^3.2.5",
-    "yarn-audit-fix": "^10.1.0"
+    "yarn-audit-fix": "^11.1.2"
   },
   "resolutions": {
-    "handlebars": "4.7.9"
+    "handlebars": "4.7.10",
+    "**/@typescript-eslint/typescript-estree/minimatch": "^9.0.9"
   },
   "scripts": {
     "glow": "glow check"
