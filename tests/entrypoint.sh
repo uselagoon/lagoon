@@ -1,9 +1,6 @@
 #!/bin/bash
 set -e
 
-# inject variables from environment into the Ansible var template
-envsubst '$API_HOST $API_PORT $API_PROTOCOL $CLUSTER_TYPE $DELETED_STATUS_CODE $GIT_HOST $GIT_REPO_PREFIX $GIT_PORT $ROUTE_SUFFIX_HTTP $ROUTE_SUFFIX_HTTP_PORT $ROUTE_SUFFIX_HTTPS $ROUTE_SUFFIX_HTTPS_PORT $SSH_HOST $SSH_PORT $SSH_PORTAL_HOST $SSH_PORTAL_PORT $SSH_TOKEN_HOST $SSH_TOKEN_PORT $WEBHOOK_HOST $WEBHOOK_PORT $WEBHOOK_PROTOCOL $WEBHOOK_REPO_PREFIX' < /ansible/tests/vars/test_vars.yaml | sponge /ansible/tests/vars/test_vars.yaml
-
 if [ ! -z "$SSH_PRIVATE_KEY" ]; then
   mkdir -p ~/.ssh
   echo -e "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
@@ -14,5 +11,47 @@ if [ ! -z "$SSH_PRIVATE_KEY" ]; then
 fi
 
 echo -e "Host * \n    StrictHostKeyChecking no" >> /etc/ssh/ssh_config
+
+# Suite name (as used in the helm chart's tests list) to Go test function.
+suite_to_test() {
+  case "$1" in
+    nginx) echo TestNginx ;;
+    node) echo TestNode ;;
+    python) echo TestPython ;;
+    api) echo TestAPI ;;
+    api-routes) echo TestAPIRoutes ;;
+    bulk-deployment) echo TestBulkDeployment ;;
+    deploytarget) echo TestDeployTarget ;;
+    active-standby-kubernetes) echo TestActiveStandby ;;
+    features-kubernetes) echo TestFeaturesKubernetes ;;
+    features-kubernetes-2) echo TestFeaturesKubernetes2 ;;
+    features-variables) echo TestFeaturesVariables ;;
+    ssh-legacy) echo TestSSHLegacy ;;
+    github) echo TestGithub ;;
+    gitlab) echo TestGitlab ;;
+    bitbucket) echo TestBitbucket ;;
+    services) echo TestServices ;;
+    services-2) echo TestServices2 ;;
+    image-cache) echo TestImageCache ;;
+    tasks) echo TestTasks ;;
+    drush) echo TestDrush ;;
+    project-clone) echo TestProjectClone ;;
+    generic) echo TestGeneric ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# Backwards compatible with the chart invoking
+# `ansible-playbook ... /ansible/tests/<suite>.yaml`.
+if [ "$1" = "ansible-playbook" ]; then
+  suite=$(basename "${@: -1}" .yaml)
+  exec e2e.test -test.v -test.timeout 2h -test.run "^$(suite_to_test "$suite")\$"
+fi
+
+if [ "$1" = "e2e" ]; then
+  shift
+  suite="$1"; shift
+  exec e2e.test -test.v -test.timeout 2h -test.run "^$(suite_to_test "$suite")\$" "$@"
+fi
 
 exec "$@"

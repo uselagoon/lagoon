@@ -1,0 +1,5 @@
+mutation switchActiveStandby {
+  switchActiveStandby(input: { project: { name: "{{ .project }}" } }) {
+    id
+  }
+}

@@ -1,5 +1,0 @@
-- name: webhook push delete
-  hosts: localhost
-  serial: 1
-  tasks:
-  - ansible.builtin.include_tasks: ../../checks/check-url-returncode.yaml

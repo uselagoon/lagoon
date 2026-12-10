@@ -1,0 +1,6 @@
+query getProjectProductionEnvironments {
+  projectByName(name: "{{ .project }}") {
+    productionEnvironment
+    standbyProductionEnvironment
+  }
+}

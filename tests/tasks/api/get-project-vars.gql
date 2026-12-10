@@ -1,8 +1,0 @@
-query getProjectVars {
-  projectByName(name: "{{ project }}") {
-    envVariables {
-      name
-      value
-    }
-  }
-}
