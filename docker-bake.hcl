@@ -36,6 +36,14 @@ variable "PLATFORMS" {
   default = "linux/amd64"
 }
 
+variable "CACHE_TAG" {
+  default = ""
+}
+
+variable "CACHE_TAG_PUSH" {
+  default = ""
+}
+
 target "default"{
   platforms = ["${PLATFORMS}"]
   dockerfile = "Dockerfile"
@@ -53,6 +61,7 @@ target "default"{
     UPSTREAM_TAG = "${UPSTREAM_TAG}"
     DATABASE_VENDOR = "${DATABASE_VENDOR}"
   }
+  attest = []
 }
 
 group "default" {
@@ -170,6 +179,13 @@ target "api" {
     "org.opencontainers.image.title": "lagoon-core/api - the API service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/api:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-api" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-api" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-api", mode = "max" }
+  ] : []
 }
 
 target "api-db" {
@@ -180,6 +196,13 @@ target "api-db" {
     "org.opencontainers.image.title": "lagoon-core/api-db - the MariaDB database service for Lagoon API"
   }
   tags = ["${IMAGE_REPO}/api-db:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-api-db" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-api-db" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-api-db", mode = "max" }
+  ] : []
 }
 
 target "api-redis" {
@@ -189,6 +212,13 @@ target "api-redis" {
     "org.opencontainers.image.title": "lagoon-core/api-redis - the Redis service for Lagoon API"
   }
   tags = ["${IMAGE_REPO}/api-redis:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-api-redis" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-api-redis" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-api-redis", mode = "max" }
+  ] : []
 }
 
 target "actions-handler" {
@@ -199,6 +229,13 @@ target "actions-handler" {
     "org.opencontainers.image.title": "lagoon-core/actions-handler - the actions-handler service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/actions-handler:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-actions-handler" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-actions-handler" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-actions-handler", mode = "max" }
+  ] : []
 }
 
 target "auth-server" {
@@ -211,6 +248,13 @@ target "auth-server" {
     "org.opencontainers.image.title": "lagoon-core/auth-server - the auth-server service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/auth-server:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-auth-server" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-auth-server" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-auth-server", mode = "max" }
+  ] : []
 }
 
 target "backup-handler" {
@@ -221,6 +265,13 @@ target "backup-handler" {
     "org.opencontainers.image.title": "lagoon-core/backup-handler - the backup-handler service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/backup-handler:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-backup-handler" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-backup-handler" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-backup-handler", mode = "max" }
+  ] : []
 }
 
 target "broker" {
@@ -230,6 +281,13 @@ target "broker" {
     "org.opencontainers.image.title": "lagoon-core/broker - the RabbitMQ broker service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/broker:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-broker" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-broker" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-broker", mode = "max" }
+  ] : []
 }
 
 target "api-sidecar-handler" {
@@ -240,6 +298,13 @@ target "api-sidecar-handler" {
     "org.opencontainers.image.title": "lagoon-core/api-sidecar-handler - the api-sidecar-handler service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/api-sidecar-handler:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-api-sidecar-handler" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-api-sidecar-handler" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-api-sidecar-handler", mode = "max" }
+  ] : []
 }
 
 target "keycloak" {
@@ -249,6 +314,13 @@ target "keycloak" {
     "org.opencontainers.image.title": "lagoon-core/keycloak - the Keycloak service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/keycloak:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-keycloak" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-keycloak" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-keycloak", mode = "max" }
+  ] : []
 }
 
 target "keycloak-db" {
@@ -259,6 +331,13 @@ target "keycloak-db" {
     "org.opencontainers.image.title": "lagoon-core/keycloak-db - the MariaDB database service for Lagoon Keycloak"
   }
   tags = ["${IMAGE_REPO}/keycloak-db:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-keycloak-db" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-keycloak-db" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-keycloak-db", mode = "max" }
+  ] : []
 }
 
 target "logs2notifications" {
@@ -269,6 +348,13 @@ target "logs2notifications" {
     "org.opencontainers.image.title": "lagoon-core/logs2notifications - the logs2notifications service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/logs2notifications:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-logs2notifications" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-logs2notifications" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-logs2notifications", mode = "max" }
+  ] : []
 }
 
 target "ssh" {
@@ -279,6 +365,13 @@ target "ssh" {
     "org.opencontainers.image.title": "lagoon-core/ssh - the ssh service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/ssh:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-ssh" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-ssh" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-ssh", mode = "max" }
+  ] : []
 }
 
 target "tests" {
@@ -288,6 +381,13 @@ target "tests" {
     "org.opencontainers.image.title": "lagoon-core/tests - the tests image for Lagoon"
   }
   tags = ["${IMAGE_REPO}/tests:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-tests" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-tests" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-tests", mode = "max" }
+  ] : []
 }
 
 target "webhook-handler" {
@@ -298,6 +398,13 @@ target "webhook-handler" {
     "org.opencontainers.image.title": "lagoon-core/webhook-handler - the webhook-handler service for Lagoon"
   }
   tags = ["${IMAGE_REPO}/webhook-handler:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-webhook-handler" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-webhook-handler" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-webhook-handler", mode = "max" }
+  ] : []
 }
 
 target "task-activestandby" {
@@ -307,6 +414,13 @@ target "task-activestandby" {
     "org.opencontainers.image.title": "lagoon-core/task-activestandby - the active/standby task image for Lagoon"
   }
   tags = ["${IMAGE_REPO}/task-activestandby:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-task-activestandby" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-task-activestandby" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-task-activestandby", mode = "max" }
+  ] : []
 }
 
 target "task-projectclone" {
@@ -319,6 +433,13 @@ target "task-projectclone" {
   args = {
     LAGOON_SYNC_GIT_BRANCH = "${LAGOON_SYNC_GIT_BRANCH}"
   }
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-task-projectclone" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-task-projectclone" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-task-projectclone", mode = "max" }
+  ] : []
 }
 
 target "local-api-data-watcher-pusher" {
@@ -328,6 +449,13 @@ target "local-api-data-watcher-pusher" {
     "org.opencontainers.image.title": "lagoon-core/local-api-data-watcher-pusher - the local-dev data pusher image for Lagoon"
   }
   tags = ["${IMAGE_REPO}/local-api-data-watcher-pusher:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-local-api-data-watcher-pusher" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-local-api-data-watcher-pusher" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-local-api-data-watcher-pusher", mode = "max" }
+  ] : []
 }
 
 target "local-git" {
@@ -337,4 +465,11 @@ target "local-git" {
     "org.opencontainers.image.title": "lagoon-core/local-git - the local-dev Git repository image for Lagoon"
   }
   tags = ["${IMAGE_REPO}/local-git:${TAG}"]
+  cache-from = CACHE_TAG != "" ? [
+    { type = "registry", ref = "${CACHE_TAG}-linux-amd64-local-git" },
+    { type = "registry", ref = "${CACHE_TAG}-linux-arm64-local-git" }
+  ] : []
+  cache-to = CACHE_TAG_PUSH != "" && PLATFORMS != "linux/amd64,linux/arm64" ? [
+    { type = "registry", ref = "${CACHE_TAG_PUSH}-${replace(PLATFORMS, "/", "-")}-local-git", mode = "max" }
+  ] : []
 }
