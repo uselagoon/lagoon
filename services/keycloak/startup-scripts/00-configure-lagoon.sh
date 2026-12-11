@@ -79,19 +79,6 @@ function configure_lagoon_realm {
         echo Applying extra Realm settings
         echo $KEYCLOAK_REALM_SETTINGS | /opt/keycloak/bin/kcadm.sh update realms/${KEYCLOAK_REALM:-master} --config $CONFIG_PATH -f -
     fi
-
-    if [ $KEYCLOAK_LAGOON_ADMIN_USERNAME ]; then
-        echo Creating user $KEYCLOAK_LAGOON_ADMIN_USERNAME
-        # grep would have been nice instead of the double sed, but we don't have gnu grep available, only the busybox grep which is very limited
-        local user_id=$(echo '{"username": "'$KEYCLOAK_LAGOON_ADMIN_USERNAME'", "enabled": true}' \
-        | /opt/keycloak/bin/kcadm.sh create users --config $CONFIG_PATH -r ${KEYCLOAK_REALM:-master} -f - 2>&1  | sed -e 's/Created new user with id //g' -e "s/'//g")
-        echo "Created user with id ${user_id}"
-        /opt/keycloak/bin/kcadm.sh update users/${user_id}/reset-password --config $CONFIG_PATH -r ${KEYCLOAK_REALM:-master} -s type=password -s value=${KEYCLOAK_LAGOON_ADMIN_PASSWORD} -s temporary=false -n
-        echo "Set password for user ${user_id}"
-
-        /opt/keycloak/bin/kcadm.sh add-roles --config $CONFIG_PATH -r ${KEYCLOAK_REALM:-master} --uid ${user_id} --rolename admin
-        echo "Gave user '$KEYCLOAK_LAGOON_ADMIN_USERNAME' the role 'admin'"
-    fi
 }
 
 function configure_admin_email {
