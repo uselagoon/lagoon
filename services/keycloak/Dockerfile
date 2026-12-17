@@ -23,7 +23,7 @@ ARG UPSTREAM_TAG
 FROM ${UPSTREAM_REPO:-uselagoon}/commons:${UPSTREAM_TAG:-latest} AS commons
 
 # Stage: Build the keycloak image
-FROM quay.io/keycloak/keycloak:26.8.2
+FROM quay.io/keycloak/keycloak:26.8.3
 COPY --from=ubi-micro-build /mnt/rootfs /
 
 ARG LAGOON_VERSION
