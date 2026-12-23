@@ -24,6 +24,7 @@ var (
 			toService
 			path
 		}
+		monitoringPath
 		tlsAcme
 		insecure
 		hstsEnabled
