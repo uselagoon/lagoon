@@ -210,21 +210,29 @@ const currentUsersAdvancedTaskRBACRolesForProject = async (
 
 export const advancedTaskDefinitionArgumentById = async (
   root,
-  id,
-  { sqlClientPool, hasPermission, adminScopes }
+  { id },
+  { sqlClientPool, hasPermission, models, adminScopes }
 ) => {
   const rows = await query(
     sqlClientPool,
     Sql.selectAdvancedTaskDefinitionArgumentById(id)
   );
-  // if the user is not a platform owner or viewer, then perform normal permission check
-  if (!adminScopes.platformOwner && !adminScopes.platformViewer) {
-    await hasPermission('environment', 'view', {
-      project: id
-    });
+  const argument = R.prop(0, rows);
+  if (!argument) {
+    return null;
   }
 
-  return R.prop(0, rows);
+  // if the user is not a platform owner or viewer, check they can see the task this argument belongs to
+  if (!adminScopes.platformOwner && !adminScopes.platformViewer) {
+    const atf = advancedTaskToolbox.advancedTaskFunctions(sqlClientPool, models, hasPermission, adminScopes);
+    const advancedTaskDef = await atf.advancedTaskDefinitionById(argument.advancedTaskDefinition);
+    if (await atf.permissions.canUserSeeTaskDefinition(advancedTaskDef) == false) {
+      throw new KeycloakUnauthorizedError(`Unauthorized: You don't have permission to "view" on "task"`);
+    }
+  }
+
+  // the schema returns a list
+  return [argument];
 };
 
 export const addAdvancedTaskDefinition = async (
