@@ -1,4 +1,5 @@
 import * as R from 'ramda';
+import { decryptRows } from '../env-variables/crypto';
 import { sendToLagoonLogs } from '@lagoon/commons/dist/logs/lagoon-logger';
 import { createMiscTask } from '@lagoon/commons/dist/tasks';
 import { ResolverFn } from '../';
@@ -49,7 +50,7 @@ const getS3Client = async (sqlClientPool, projectId, s3Parts, restoreLocation) =
 }
 
 const getRestoreLocationS3Creds = async (sqlClientPool, projectId) => {
-  const projectEnvVars = await query(sqlClientPool, Sql.selectEnvVariablesByProjectsById(projectId));
+  const projectEnvVars = decryptRows(await query(sqlClientPool, Sql.selectEnvVariablesByProjectsById(projectId)), true);
   // Handle custom restore configurations
   let lagoonBaasCustomRestoreEndpoint = projectEnvVars.find(obj => {
     return obj.name === "LAGOON_BAAS_CUSTOM_RESTORE_ENDPOINT"
