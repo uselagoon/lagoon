@@ -236,10 +236,14 @@ export const updateOrganization: ResolverFn = async (
     { sqlClientPool, hasPermission, userActivityLogger, adminScopes }
 ) => {
 
-    if (input.patch.quotaProject || input.patch.quotaGroup || input.patch.quotaNotification || input.patch.quotaEnvironment || input.patch.quotaRoute) {
+    // quotas can only be changed by platform users, whatever the value (0 included)
+    const quotas = ['quotaProject', 'quotaGroup', 'quotaNotification', 'quotaEnvironment', 'quotaRoute'];
+    if (quotas.some(quota => input.patch[quota] !== undefined)) {
       await hasPermission('organization', 'update');
     } else {
-      await hasPermission('organization', 'updateOrganization', input.id);
+      await hasPermission('organization', 'updateOrganization', {
+        organization: input.id
+      });
     }
 
     // if the beta feature flag for api routes is being updated, check if permission to enable this flag is set
