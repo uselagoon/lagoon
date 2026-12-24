@@ -208,25 +208,6 @@ const currentUsersAdvancedTaskRBACRolesForProject = async (
   return effectivePermissions;
 };
 
-export const advancedTaskDefinitionArgumentById = async (
-  root,
-  id,
-  { sqlClientPool, hasPermission, adminScopes }
-) => {
-  const rows = await query(
-    sqlClientPool,
-    Sql.selectAdvancedTaskDefinitionArgumentById(id)
-  );
-  // if the user is not a platform owner or viewer, then perform normal permission check
-  if (!adminScopes.platformOwner && !adminScopes.platformViewer) {
-    await hasPermission('environment', 'view', {
-      project: id
-    });
-  }
-
-  return R.prop(0, rows);
-};
-
 export const addAdvancedTaskDefinition = async (
   _,
   {
