@@ -1966,11 +1966,6 @@ const typeDefs = gql`
     """
     advancedTasksForEnvironment(environment: Int!) : [AdvancedTaskDefinition]
     """
-    Returns a AdvancedTaskDefinitionArgument by Id
-    """
-    advancedTaskDefinitionArgumentById(id: Int!) : [AdvancedTaskDefinitionArgument]
-
-    """
     Returns the DeployTargetConfig by a deployTargetConfig Id
     """
     deployTargetConfigById(id: Int!) : DeployTargetConfig  @deprecated(reason: "Unstable API, subject to breaking changes in any release. Use at your own risk")
