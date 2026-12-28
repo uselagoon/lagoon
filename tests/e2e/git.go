@@ -84,7 +84,7 @@ func (r *Repo) CommitPush(t *testing.T, branch string) string {
 	t.Helper()
 	r.Checkout(t, branch)
 	run(t, r.Dir, "git", "add", ".")
-	run(t, r.Dir, "git", "commit", "-m", "push")
+	run(t, r.Dir, "git", "commit", "-m", "push", "--allow-empty")
 	run(t, r.Dir, "git", "push", "--force", "origin", branch)
 	return r.refreshHead(t)
 }

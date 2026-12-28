@@ -31,7 +31,7 @@ func TestAPIRoutes(t *testing.T) {
 	Request{URL: autoURL}.ContentContains(t, "Hello World!")
 
 	// Add a custom route for the branch via the admin API and make sure it was accepted.
-	domain := "api-route." + DNSName(project) + "." + DNSName(branch) + "." + strings.ReplaceAll(cfg.RouteSuffix, ":80", "")
+	domain := "api-route." + DNSName(project) + "." + DNSName(branch) + "." + strings.SplitN(cfg.RouteSuffix, ":", 2)[0]
 	data := api.AdminQuery(t, "add-api-route", Vars{"project": project, "branch": branch, "domain": domain, "service": "nginx"})
 	if String(data, "addRouteToProject", "domain") == "" {
 		t.Fatal("error adding route to project")

@@ -116,5 +116,5 @@ func TestNginx(t *testing.T) {
 	api.DeleteEnvironment(t, project, branch)
 	updateRouterPatternD(t, api, project, "")
 	Request{URL: nginxHTTP}.ReturnCode(t, cfg.DeletedStatusCode)
-	Request{URL: fmt.Sprintf("http://nginx-%s.%s.%s", DNSName(project), DNSName(branch), cfg.RouteSuffix)}.ReturnCode(t, cfg.DeletedStatusCode)
+	Request{URL: patternHTTP}.ReturnCode(t, cfg.DeletedStatusCode)
 }

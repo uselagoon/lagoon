@@ -22,6 +22,9 @@ type ProjectOpts struct {
 func (c *Client) AddProject(t *testing.T, name string, opts ProjectOpts) {
 	t.Helper()
 	tmpl := "add-project"
+	if opts.ProdEnv == "" {
+		opts.ProdEnv = "master"
+	}
 	if opts.Organization {
 		tmpl = "add-org-project"
 	}
@@ -119,11 +122,11 @@ func (c *Client) deployAndWait(t *testing.T, tmpl, field, namespace string, vars
 			lastErr = errf("unsuccessful deploy: %v", data)
 			continue
 		}
-		ok := t.Run("wait-"+pod, func(t *testing.T) { WaitPodSucceeded(t, namespace, pod, 10*time.Minute) })
-		if ok {
-			return
+		if err := waitPodSucceeded(namespace, pod, 10*time.Minute); err != nil {
+			lastErr = err
+			continue
 		}
-		lastErr = errf("build pod %s did not succeed", pod)
+		return
 	}
 	t.Fatalf("deploy failed after 3 retries: %v", lastErr)
 }

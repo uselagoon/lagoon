@@ -194,20 +194,31 @@ func Kubectl(args ...string) (string, error) {
 // WaitPodSucceeded polls until the named pod reaches phase Succeeded.
 func WaitPodSucceeded(t *testing.T, namespace, pod string, timeout time.Duration) {
 	t.Helper()
+	if err := waitPodSucceeded(namespace, pod, timeout); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func waitPodSucceeded(namespace, pod string, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
-	Eventually(t, "pod "+pod+" succeeded", int(timeout/(10*time.Second))+1, 10*time.Second, func() error {
+	var lastErr error
+	for {
 		out, err := Kubectl("-n", namespace, "get", "pod", pod, "-o", "jsonpath={.status.phase}")
-		if err != nil {
-			return errf("%v: %s", err, out)
-		}
-		if out == "Failed" {
+		switch {
+		case err != nil:
+			lastErr = errf("%v: %s", err, out)
+		case out == "Failed":
 			return errf("pod %s failed", pod)
+		case out == "Succeeded":
+			return nil
+		default:
+			lastErr = errf("pod %s phase %s", pod, out)
 		}
-		if out != "Succeeded" {
-			return errf("pod phase %s (deadline %s)", out, deadline.Format(time.RFC3339))
+		if time.Now().After(deadline) || Fast {
+			return lastErr
 		}
-		return nil
-	})
+		time.Sleep(10 * time.Second)
+	}
 }
 
 // SSHCommand runs an ssh command and polls until stdout matches expected regex.
@@ -216,7 +227,10 @@ func SSHCommand(t *testing.T, user, host, port, command, expected string) {
 	re := regexp.MustCompile(expected)
 	Eventually(t, "ssh "+user+"@"+host+" "+command, attempts(30), 10*time.Second, func() error {
 		args := append([]string{user + "@" + host, "-p", port}, strings.Fields(command)...)
-		out, _ := exec.Command("ssh", args...).Output()
+		out, err := exec.Command("ssh", args...).Output()
+		if err != nil {
+			return errf("ssh failed: %v", err)
+		}
 		if !re.Match(out) {
 			return errf("output %q does not match %q", out, expected)
 		}

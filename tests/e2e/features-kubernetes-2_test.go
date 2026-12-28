@@ -42,8 +42,8 @@ func TestFeaturesKubernetes2(t *testing.T) {
 		// Delete both environments and confirm both sites are gone.
 		api.DeleteEnvironment(t, project1, branch)
 		api.DeleteEnvironment(t, project2, branch)
-		Request{URL: "http://" + DNSName(project1) + "." + DNSName(branch) + "." + cfg.RouteSuffix}.ReturnCode(t, cfg.DeletedStatusCode)
-		Request{URL: "http://" + DNSName(project2) + "." + DNSName(branch) + "." + cfg.RouteSuffix}.ReturnCode(t, cfg.DeletedStatusCode)
+		Request{URL: url1}.ReturnCode(t, cfg.DeletedStatusCode)
+		Request{URL: url2}.ReturnCode(t, cfg.DeletedStatusCode)
 	})
 
 	// A project configured with a subfolder must deploy the Lagoon configuration found in that subfolder.
