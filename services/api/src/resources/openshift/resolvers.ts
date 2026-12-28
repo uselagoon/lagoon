@@ -43,7 +43,7 @@ export const getConsoleUrl: ResolverFn = async (
   { hasPermission }
 ) => {
   try {
-    await hasPermission('openshift', 'view:token');
+    await hasPermission('openshift', 'view:consoleUrl');
 
     return kubernetes.consoleUrl;
   } catch (err) {
@@ -57,7 +57,7 @@ export const getMonitoringConfig: ResolverFn = async (
   { hasPermission }
 ) => {
   try {
-    await hasPermission('openshift', 'view:token');
+    await hasPermission('openshift', 'view:monitoringConfig');
 
     return kubernetes.monitoringConfig;
   } catch (err) {

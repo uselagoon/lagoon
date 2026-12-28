@@ -1045,6 +1045,107 @@ export const updateProject: ResolverFn = async (
   return Helpers(sqlClientPool).getProjectById(id);
 };
 
+export const rotateProjectPrivateKey: ResolverFn = async (
+  root,
+  { input: { project: projectInput } },
+  { sqlClientPool, hasPermission, userActivityLogger, models }
+) => {
+  const project = await Helpers(sqlClientPool).getProjectByProjectInput(projectInput);
+  const id = project.id;
+
+  await hasPermission('project', 'update', {
+    project: id
+  });
+
+  let keyPair: any = {};
+  try {
+    const genkey = await genpk()
+    keyPair = {
+      private: genkey['privatekeypem'],
+      public: genkey['publickey'],
+      fingerprint: genkey['sha256fingerprint'],
+      type: genkey['type']
+    };
+    const keyParts = keyPair.public.split(' ');
+
+    try {
+      const { insertId } = await query(
+        sqlClientPool,
+        sshKeySql.insertSshKey({
+          id: null,
+          name: `default-user@${project.name}`,
+          keyValue: keyParts[1],
+          keyType: keyParts[0],
+          keyFingerprint: keyPair.fingerprint
+        })
+      );
+      const user = await models.UserModel.loadUserByEmail(
+        `default-user@${project.name}`
+      );
+      await query(
+        sqlClientPool,
+        sshKeySql.addSshKeyToUser({ sshKeyId: insertId, userId: user.id })
+      );
+
+      // remove the old public key from the default user
+      const oldKey = await validateKey(R.prop('privateKey', project), "private")
+      if (!oldKey['sha256fingerprint']) {
+        throw new Error('old private key failed validation');
+      }
+      const skidResult = await query(
+        sqlClientPool,
+        SshKeySql.selectSshKeyByFingerprint(oldKey['sha256fingerprint'])
+      );
+      const skid = R.path(['0', 'id'], skidResult) as number;
+      await query(
+        sqlClientPool,
+        SshKeySql.deleteUserSshKeyByKeyId(skid)
+      );
+      await query(
+        sqlClientPool,
+        SshKeySql.deleteSshKeyByKeyId(skid)
+      );
+    } catch (err) {
+      logger.error(
+        `Could not update default project user for ${project.name}: ${err.message}`
+      );
+    }
+  } catch (err) {
+    throw new Error(`There was an error with the privateKey: ${err.message}`);
+  }
+
+  await query(
+    sqlClientPool,
+    Sql.updateProject({
+      id,
+      patch: {
+        privateKey: keyPair.private
+      }
+    })
+  );
+
+  const auditLog: AuditLog = {
+    resource: {
+      id: project.id.toString(),
+      type: AuditType.PROJECT,
+      details: project.name,
+    },
+  };
+  if (project.organization) {
+    auditLog.organizationId = project.organization;
+  }
+  userActivityLogger(`User rotated project '${project.name}' private key`, {
+    project: '',
+    event: 'api:rotateProjectPrivateKey',
+    payload: {
+      project: project.name,
+      ...auditLog,
+    }
+  });
+
+  return Helpers(sqlClientPool).getProjectById(id);
+};
+
 export const removeProjectMetadataByKey: ResolverFn = async (
   root,
   { input: { id, key } },
