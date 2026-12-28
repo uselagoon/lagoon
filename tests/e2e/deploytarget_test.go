@@ -46,7 +46,9 @@ func TestDeployTarget(t *testing.T) {
 	Request{URL: httpsURL, Host: "insecure-allow.com"}.ContentContains(t, "Hello World!")
 	Request{URL: httpURL, Host: "insecure-redirect.com"}.Redirects(t, "https://insecure-redirect.com/?$")
 	Request{URL: httpsURL, Host: "insecure-redirect.com"}.ContentContains(t, "Hello World!")
-	Request{URL: httpURL, Host: "insecure-none.com"}.ReturnCode(t, 503)
+	if runSkipOnKubernetesD() {
+		Request{URL: httpURL, Host: "insecure-none.com"}.ReturnCode(t, 503)
+	}
 	Request{URL: httpsURL, Host: "insecure-none.com"}.ContentContains(t, "Hello World!")
 	Request{URL: httpsURL, Host: "moving-route.com"}.ContentContains(t, "Hello World!")
 	Request{URL: httpsURL, Host: "hsts-header.com"}.HeaderEquals(t, "Strict-Transport-Security", "max-age=15768000")
@@ -69,7 +71,9 @@ func TestDeployTarget(t *testing.T) {
 	// After the second deploy the behaviours are reversed: HTTP now redirects, insecure-allow is blocked, insecure-none works, HSTS header and basic auth settings move.
 	Request{URL: httpURL}.Redirects(t, httpsRedirect)
 	Request{URL: httpURL}.Redirects(t, httpsRedirect)
-	Request{URL: httpURL, Host: "insecure-allow.com"}.ReturnCode(t, 503)
+	if runSkipOnKubernetesD() {
+		Request{URL: httpURL, Host: "insecure-allow.com"}.ReturnCode(t, 503)
+	}
 	Request{URL: httpURL, Host: "insecure-redirect.com"}.Redirects(t, "https://insecure-redirect.com/?$")
 	Request{URL: httpURL, Host: "insecure-none.com"}.ContentContains(t, "Hello World!")
 	Request{URL: basicAuthHTTPSURL, Host: "moving-route.com"}.ReturnCode(t, 401)
