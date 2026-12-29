@@ -300,7 +300,7 @@ jobs:
   build-arm:
     name: Build (${{ matrix.platform }}, qemu)
     runs-on: ${{ matrix.runner }}
-    needs: [check-skip, test-suite, go-test]
+    needs: [check-skip, build, go-test]
     if: needs.check-skip.outputs.skip == 'false'
     permissions:
       contents: read
@@ -349,7 +349,7 @@ jobs:
 
   publish-uselagoon:
     name: Publish to uselagoon (ghcr.io)
-    needs: [check-skip, build, build-arm]
+    needs: [check-skip, test-suite, build-arm]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -402,7 +402,7 @@ jobs:
 
   cleanup-cache:
     name: Cleanup GHCR
-    needs: [check-skip, build, build-arm, publish-uselagoon]
+    needs: [publish-uselagoon]
     runs-on: ubuntu-latest
     if: always()
     permissions:
@@ -438,7 +438,7 @@ jobs:
 
   deploy-to-test:
     name: Deploy to test environment (no-op)
-    needs: [check-skip, build, build-arm, publish-uselagoon, test-suite, go-test]
+    needs: [publish-uselagoon]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
