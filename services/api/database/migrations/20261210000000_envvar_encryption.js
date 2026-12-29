@@ -2,12 +2,36 @@ const crypto = require('crypto');
 
 const PREFIX = 'enc:v1:';
 
+const deriveKey = (secret) => crypto.createHash('sha256').update(secret).digest();
+
 const getKey = () => {
   const secret = process.env.ENVVAR_ENCRYPTION_KEY;
   if (!secret) {
     throw new Error('ENVVAR_ENCRYPTION_KEY must be set to run the envvar encryption migration.');
   }
-  return crypto.createHash('sha256').update(secret).digest();
+  return deriveKey(secret);
+};
+
+// previous keys (comma separated), rows may still use these if a rotation is incomplete
+const getPreviousKeys = () =>
+  (process.env.ENVVAR_ENCRYPTION_KEY_PREVIOUS || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0)
+    .map(deriveKey);
+
+const decrypt = (value, keys) => {
+  const [iv, tag, data] = value.slice(PREFIX.length).split(':');
+  for (const key of keys) {
+    try {
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'));
+      decipher.setAuthTag(Buffer.from(tag, 'base64'));
+      return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString('utf8');
+    } catch (e) {
+      // try the next key
+    }
+  }
+  throw new Error('Unable to decrypt variable, check ENVVAR_ENCRYPTION_KEY and ENVVAR_ENCRYPTION_KEY_PREVIOUS.');
 };
 
 /**
@@ -51,13 +75,9 @@ exports.up = async function(knex) {
 exports.down = async function(knex) {
   const rows = await knex('env_vars').select('id', 'value');
   const encryptedRows = rows.filter((row) => row.value.startsWith(PREFIX));
-  const key = encryptedRows.length > 0 ? getKey() : null;
+  const keys = encryptedRows.length > 0 ? [getKey(), ...getPreviousKeys()] : [];
   for (const row of encryptedRows) {
-    const [iv, tag, data] = row.value.slice(PREFIX.length).split(':');
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'));
-    decipher.setAuthTag(Buffer.from(tag, 'base64'));
-    const plain = Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString('utf8');
-    await knex('env_vars').where('id', row.id).update({ value: plain });
+    await knex('env_vars').where('id', row.id).update({ value: decrypt(row.value, keys) });
   }
   await knex.schema.alterTable('env_vars', (table) => {
     table.dropColumn('hidden');
