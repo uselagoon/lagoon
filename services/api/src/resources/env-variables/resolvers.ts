@@ -352,7 +352,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
     orgId = org.id;
     updateData = {
       name: envVarName,
-      value: encryptValue(value, !!hidden),
+      ...encryptValue(value, !!hidden),
       hidden: !!hidden,
       scope,
       organization: org.id,
@@ -378,7 +378,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
       }
       updateData = {
         name: envVarName,
-        value: encryptValue(value, !!hidden),
+        ...encryptValue(value, !!hidden),
         hidden: !!hidden,
         scope,
         project: project.id,
@@ -409,7 +409,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
       }
       updateData = {
         name: envVarName,
-        value: encryptValue(value, !!hidden),
+        ...encryptValue(value, !!hidden),
         hidden: !!hidden,
         scope,
         environment: environment.id,
@@ -432,7 +432,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
         throw new Error(`Variable "${envVarName}" is hidden and cannot be unhidden.`);
       }
       updateData['hidden'] = true;
-      updateData['value'] = encryptValue(value, true);
+      Object.assign(updateData, encryptValue(value, true));
     }
   }
 
@@ -607,7 +607,7 @@ const addEnvVariableToProject = async (
     Sql.insertEnvVariable({
       id,
       name,
-      value: encryptValue(value),
+      ...encryptValue(value),
       scope,
       project: typeId
     })
@@ -676,7 +676,7 @@ const addEnvVariableToEnvironment = async (
     Sql.insertEnvVariable({
       id,
       name,
-      value: encryptValue(value),
+      ...encryptValue(value),
       scope,
       environment: typeId
     })

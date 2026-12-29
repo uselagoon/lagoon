@@ -19,22 +19,24 @@ const getPreviousKeys = (): Buffer[] =>
     .filter(item => item.length > 0)
     .map(deriveKey);
 
-export const isEncrypted = (value: string): boolean =>
-  typeof value === 'string' && value.startsWith(PREFIX);
-
-export const encryptValue = (value: string, required = false): string => {
+// The `encrypted` column records whether a stored value is ciphertext. The value
+// itself is never inspected to decide this, so that any plaintext can be stored.
+export const encryptValue = (value: string, required = false): { value: string, encrypted: boolean } => {
   const key = getKey();
   if (!key) {
     if (required) {
       throw new Error('ENVVAR_ENCRYPTION_KEY must be configured to store hidden variables.');
     }
-    return value;
+    return { value, encrypted: false };
   }
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return `${PREFIX}${iv.toString('base64')}:${tag.toString('base64')}:${data.toString('base64')}`;
+  return {
+    value: `${PREFIX}${iv.toString('base64')}:${tag.toString('base64')}:${data.toString('base64')}`,
+    encrypted: true,
+  };
 };
 
 const decryptWithKey = (value: string, key: Buffer): string => {
@@ -47,8 +49,9 @@ const decryptWithKey = (value: string, key: Buffer): string => {
   ]).toString('utf8');
 };
 
-export const decryptValue = (value: string): string => {
-  if (!isEncrypted(value)) {
+export const decryptValue = (row: { value: string, encrypted?: boolean | number }): string => {
+  const { value, encrypted } = row;
+  if (!encrypted) {
     return value;
   }
   const key = getKey();
@@ -70,13 +73,13 @@ export const decryptValue = (value: string): string => {
 };
 
 // true if the value is encrypted with the current key
-export const usesCurrentKey = (value: string): boolean => {
+export const usesCurrentKey = (row: { value: string, encrypted?: boolean | number }): boolean => {
   const key = getKey();
-  if (!isEncrypted(value) || !key) {
+  if (!row.encrypted || !key) {
     return false;
   }
   try {
-    decryptWithKey(value, key);
+    decryptWithKey(row.value, key);
     return true;
   } catch (e) {
     return false;
@@ -92,5 +95,5 @@ export const decryptRows = (rows: any[], includeHidden: boolean): any[] =>
     if (row.hidden && !includeHidden) {
       return { ...row, value: null };
     }
-    return { ...row, value: decryptValue(row.value) };
+    return { ...row, value: decryptValue(row) };
   });

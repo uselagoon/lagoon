@@ -3,7 +3,7 @@ import { knex } from '../../util/db';
 export const Sql = {
   selectEnvVariable: (id: number) =>
     knex('env_vars')
-      .select('id', 'name', 'value', 'scope', 'hidden as hidden')
+      .select('id', 'name', 'value', 'scope', 'hidden as hidden', 'encrypted')
       .where('id', '=', id)
       .toString(),
   insertEnvVariable: ({
@@ -14,6 +14,7 @@ export const Sql = {
     project,
     environment,
     hidden,
+    encrypted,
   }: {
     id?: number,
     name: string,
@@ -22,6 +23,7 @@ export const Sql = {
     project?: number,
     environment?: number,
     hidden?: boolean,
+    encrypted?: boolean,
   }) =>
     knex('env_vars')
       .insert({
@@ -32,6 +34,7 @@ export const Sql = {
         project,
         environment,
         hidden: hidden ? 1 : 0,
+        encrypted: encrypted ? 1 : 0,
       })
       .toString(),
   deleteEnvVariable: (id: number) =>

@@ -12,17 +12,17 @@ const MAX_ATTEMPTS = 5;
 
 (async () => {
   try {
-    const rows = await query(sqlClientPool, knex('env_vars').select('id', 'value').toString());
+    const rows = await query(sqlClientPool, knex('env_vars').select('id', 'value', 'encrypted').toString());
     let rotated = 0;
     let skipped = 0;
     for (const row of rows) {
       let current = row;
       for (let attempt = 1; current; attempt++) {
-        if (usesCurrentKey(current.value)) {
+        if (usesCurrentKey(current)) {
           skipped++;
           break;
         }
-        const encrypted = encryptValue(decryptValue(current.value), true);
+        const encrypted = encryptValue(decryptValue(current), true);
         // only update if the value is unchanged since it was read, so that a
         // concurrent change is not overwritten. BINARY for an exact comparison.
         const { affectedRows } = await query(
@@ -30,7 +30,7 @@ const MAX_ATTEMPTS = 5;
           knex('env_vars')
             .where('id', current.id)
             .whereRaw('BINARY value = ?', [current.value])
-            .update({ value: encrypted })
+            .update(encrypted)
             .toString()
         );
         if (affectedRows > 0) {
@@ -43,7 +43,7 @@ const MAX_ATTEMPTS = 5;
         // the row was changed or deleted, read it again
         [current] = await query(
           sqlClientPool,
-          knex('env_vars').select('id', 'value').where('id', current.id).toString()
+          knex('env_vars').select('id', 'value', 'encrypted').where('id', current.id).toString()
         );
       }
     }

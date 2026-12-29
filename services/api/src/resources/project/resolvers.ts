@@ -2172,7 +2172,7 @@ async function copyProjectVariablesFromProject(input: copyProjectVariables) {
   for (const item of sourceVariables) {
     // this may need some adjusting for better error handling if the destination has variables with the same name with different scopes
     // but for fresh destinations, this works fine
-    const exists = destinationVariables.some(d => d.name === item.name && decryptValue(d.value) === decryptValue(item.value) && d.scope === item.scope);
+    const exists = destinationVariables.some(d => d.name === item.name && decryptValue(d) === decryptValue(item) && d.scope === item.scope);
     if (!exists) {
       delete(item.id)
       item.project = input.destinationProjectId
@@ -2240,7 +2240,7 @@ async function copyEnvironmentVariablesFromProject(input: copyEnvironmentVariabl
   for (const item of sourceVariables) {
     // this may need some adjusting for better error handling if the destination has variables with the same name with different scopes
     // but for fresh destinations, this works fine
-    const exists = destinationVariables.some(d => d.name === item.name && decryptValue(d.value) === decryptValue(item.value) && d.scope === item.scope);
+    const exists = destinationVariables.some(d => d.name === item.name && decryptValue(d) === decryptValue(item) && d.scope === item.scope);
     if (!exists) {
       delete(item.id)
       item.environment = input.destinationEnvironmentId

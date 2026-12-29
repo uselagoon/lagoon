@@ -44,6 +44,11 @@ exports.up = async function(knex) {
       table.boolean('hidden').notNullable().defaultTo(0);
     });
   }
+  if (!(await knex.schema.hasColumn('env_vars', 'encrypted'))) {
+    await knex.schema.alterTable('env_vars', (table) => {
+      table.boolean('encrypted').notNullable().defaultTo(0);
+    });
+  }
   // encrypted values are longer than the plaintext and can exceed TEXT, so widen
   // the column even if encryption is only enabled later. down() leaves it widened
   // to avoid truncating large values.
@@ -54,17 +59,15 @@ exports.up = async function(knex) {
     return;
   }
   const key = getKey();
-  const rows = await knex('env_vars').select('id', 'value');
+  // only unencrypted rows, so that the migration can be re-run if interrupted
+  const rows = await knex('env_vars').select('id', 'value').where('encrypted', 0);
   for (const row of rows) {
-    if (row.value.startsWith(PREFIX)) {
-      continue;
-    }
     const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     const data = Buffer.concat([cipher.update(row.value, 'utf8'), cipher.final()]);
     const tag = cipher.getAuthTag();
     const encrypted = `${PREFIX}${iv.toString('base64')}:${tag.toString('base64')}:${data.toString('base64')}`;
-    await knex('env_vars').where('id', row.id).update({ value: encrypted });
+    await knex('env_vars').where('id', row.id).update({ value: encrypted, encrypted: 1 });
   }
 };
 
@@ -73,13 +76,13 @@ exports.up = async function(knex) {
  * @returns { Promise<void> }
  */
 exports.down = async function(knex) {
-  const rows = await knex('env_vars').select('id', 'value');
-  const encryptedRows = rows.filter((row) => row.value.startsWith(PREFIX));
+  const encryptedRows = await knex('env_vars').select('id', 'value').where('encrypted', 1);
   const keys = encryptedRows.length > 0 ? [getKey(), ...getPreviousKeys()] : [];
   for (const row of encryptedRows) {
-    await knex('env_vars').where('id', row.id).update({ value: decrypt(row.value, keys) });
+    await knex('env_vars').where('id', row.id).update({ value: decrypt(row.value, keys), encrypted: 0 });
   }
   await knex.schema.alterTable('env_vars', (table) => {
     table.dropColumn('hidden');
+    table.dropColumn('encrypted');
   });
 };
