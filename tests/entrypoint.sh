@@ -12,6 +12,11 @@ fi
 
 echo -e "Host * \n    StrictHostKeyChecking no" >> /etc/ssh/ssh_config
 
+# Preserve the chart's legacy admin-token command.
+if [ "$1" = "python3" ] && [ "$2" = "/ansible/tasks/api/admin_token.py" ]; then
+  exec admin-token
+fi
+
 # Suite name (as used in the helm chart's tests list) to Go test function.
 suite_to_test() {
   case "$1" in
