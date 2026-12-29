@@ -446,6 +446,9 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
     .onConflict('id')
     .merge({
       ...updateData,
+      // the hidden check above can race with a concurrent request, so also make
+      // sure the write itself can never unhide a variable
+      hidden: knex.raw('GREATEST(hidden, VALUES(hidden))'),
     })
     .toString();
 
