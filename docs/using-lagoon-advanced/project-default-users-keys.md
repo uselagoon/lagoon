@@ -26,9 +26,6 @@ mutation {
 
 The `project` can be identified by `name` or `id`.
 
-!!! Warning
-    Do not request the `privateKey` field in the response unless you need it, as this displays the new private key in your terminal or GraphQL client.
-
 Lagoon generates the new key and replaces the old one on `default-user@project`. Rotation does not update your Git repository or your running environments, so complete these steps afterwards:
 
 1. Add the new public key as a deploy key in your Git repository, and remove the old one. You can use the `publicKey` returned by the mutation, or run:
