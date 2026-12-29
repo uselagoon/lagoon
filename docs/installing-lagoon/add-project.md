@@ -36,6 +36,8 @@ Lagoon creates a deploy key for each project. You now need to add it as a deploy
 [GitLab](https://docs.gitlab.com/ee/user/project/deploy\_keys/){ .md-button }
 [Bitbucket](https://support.atlassian.com/bitbucket-cloud/docs/add-access-keys/){ .md-button }
 
+If you later need to replace this key, see [Rotating the project key](../using-lagoon-advanced/project-default-users-keys.md#rotating-the-project-key).
+
 ## Add the webhooks endpoint to your Git repository
 
 In order for Lagoon to be able to deploy on code updates, it needs to be connected to your Git repository
