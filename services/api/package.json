@@ -42,7 +42,7 @@
     "dotenv-extended": "^2.0.1",
     "elasticsearch": "^15.0.0",
     "express": "^4.16.1",
-    "git-url-parse": "^13.1.0",
+    "git-url-parse": "^16.1.0",
     "graphql": "^16.10.0",
     "graphql-iso-date": "^3.5.0",
     "graphql-redis-subscriptions": "^2.7.0",
