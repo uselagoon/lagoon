@@ -19,7 +19,8 @@ func TestProjectClone(t *testing.T) {
 	srcURL := cfg.RouteURL("server", project, branch)
 	destURL := cfg.RouteURL("server", destProject, branch)
 
-	// Create the source project; the clone project is removed on cleanup.
+	// Create the source project. A clone left by an earlier aborted run is removed now, and this run's on cleanup.
+	api.DeleteProject(t, destProject)
 	repo := InitRepo(t, cfg, "project-clone.git")
 	api.AddProject(t, project, ProjectOpts{GitURL: repo.URL(), GitHTTPURL: repo.HTTPURL(), Organization: true})
 	t.Cleanup(func() { api.DeleteProject(t, destProject) })

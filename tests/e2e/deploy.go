@@ -29,7 +29,7 @@ func (c *Client) AddProject(t *testing.T, name string, opts ProjectOpts) {
 		tmpl = "add-org-project"
 	}
 	// Remove a leftover project from an earlier aborted run so creation starts clean.
-	c.GraphQLErr(c.AdminToken(t), RenderGQL(t, "delete-project", Vars{"project": name}))
+	c.DeleteProject(t, name)
 	// Sub-steps such as adding a group or notification may report errors on reruns
 	// (they already exist), so only the project creation itself is required to succeed.
 	data, err := c.GraphQLErr(c.AdminToken(t), RenderGQL(t, tmpl, Vars{
@@ -45,19 +45,45 @@ func (c *Client) AddProject(t *testing.T, name string, opts ProjectOpts) {
 	t.Cleanup(func() { c.DeleteProject(t, name) })
 }
 
-// DeleteProject removes a project, retrying while the API cleans up.
+// DeleteProject removes a project and any environments it still has, retrying while the API cleans up.
+// A project that does not exist is not an error.
 func (c *Client) DeleteProject(t *testing.T, name string) {
 	t.Helper()
-	Eventually(t, "delete project "+name, attempts(10), 30*time.Second, func() error {
-		data, err := c.GraphQLErr(c.AdminToken(t), RenderGQL(t, "delete-project", Vars{"project": name}))
-		if err != nil && data["CiDeleteProject"] == nil {
-			return err
-		}
-		if String(data, "CiDeleteProject") != "success" {
-			return errf("delete returned %v", data)
-		}
-		return nil
+	Eventually(t, "delete project "+name, attempts(30), 10*time.Second, func() error {
+		return c.removeProject(t, name)
 	})
+}
+
+// removeProject makes one attempt at deleting a project. The API refuses to delete a project that has
+// environments and removes those asynchronously, so it returns an error until they are gone.
+func (c *Client) removeProject(t *testing.T, name string) error {
+	t.Helper()
+	token := c.AdminToken(t)
+	data, err := c.GraphQLErr(token, RenderGQL(t, "get-project-environments", Vars{"project": name}))
+	if err != nil {
+		return err
+	}
+	project, ok := data["projectByName"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	if envs, _ := project["environments"].([]any); len(envs) > 0 {
+		for _, env := range envs {
+			branch := String(env, "name")
+			if _, err := c.GraphQLErr(token, RenderGQL(t, "delete-environment", Vars{"project": name, "branch": branch})); err != nil {
+				t.Logf("delete environment %s/%s: %v", name, branch, err)
+			}
+		}
+		return errf("waiting for %d environments to be removed", len(envs))
+	}
+	data, err = c.GraphQLErr(token, RenderGQL(t, "delete-project", Vars{"project": name}))
+	if err != nil && data["CiDeleteProject"] == nil {
+		return err
+	}
+	if String(data, "CiDeleteProject") != "success" {
+		return errf("delete returned %v", data)
+	}
+	return nil
 }
 
 // DeployBranch runs deployEnvironmentBranch (optionally at sha) and waits for the build pod, retrying 3 times.

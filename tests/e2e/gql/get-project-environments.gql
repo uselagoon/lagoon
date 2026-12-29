@@ -1,0 +1,7 @@
+query getProjectEnvironments {
+  projectByName(name: "{{ .project }}") {
+    environments {
+      name
+    }
+  }
+}
