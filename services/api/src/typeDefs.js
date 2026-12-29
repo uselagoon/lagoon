@@ -2570,6 +2570,10 @@ const typeDefs = gql`
     user: UserInput!
   }
 
+  input RotateProjectPrivateKeyInput {
+    project: ProjectInput!
+  }
+
   input DeleteProjectInput {
     project: String!
   }
@@ -3266,6 +3270,10 @@ const typeDefs = gql`
     deleteKubernetes(input: DeleteKubernetesInput!): String
     addProject(input: AddProjectInput!): Project
     updateProject(input: UpdateProjectInput!): Project
+    """
+    Generate a new private key for a project and replace the key on the project's default user
+    """
+    rotateProjectPrivateKey(input: RotateProjectPrivateKeyInput!): Project
     deleteProject(input: DeleteProjectInput!): String
     deleteAllProjects: String
     addSshKey(input: AddSshKeyInput!): SshKey @deprecated(reason: "Use addUserSSHPublicKey instead")

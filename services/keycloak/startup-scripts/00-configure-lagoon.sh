@@ -485,6 +485,57 @@ function add_organization_view_webhook_token_permission {
 EOF
 }
 
+function split_openshift_view_token_permissions {
+  local api_client_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients?clientId=api --config $CONFIG_PATH | jq -r '.[0]["id"]')
+  local manage_openshift_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/permission?name=Manage+Openshift --config $CONFIG_PATH | jq -r '.[0]["id"] // empty')
+
+  if [ -z "$manage_openshift_id" ]; then
+      echo "Manage Openshift permission not found, skipping openshift view:token split"
+      return 0
+  fi
+
+  local current_scopes=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/permission/scope/$manage_openshift_id/scopes --config $CONFIG_PATH)
+
+  if echo "$current_scopes" | jq -e 'any(.[]; .name == "view:consoleUrl")' > /dev/null; then
+      echo "Openshift view:consoleUrl and view:monitoringConfig permissions already configured"
+      return 0
+  fi
+
+  echo adding view:consoleUrl and view:monitoringConfig scopes to openshift resource and removing view:token from Platform Owner
+
+  local openshift_resource_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/resource?name=openshift --config $CONFIG_PATH | jq -r '.[0]["_id"]')
+  local openshift_scopes=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/resource/$openshift_resource_id --config $CONFIG_PATH | jq -c '[.scopes[] | {name: .name}] + [{name: "view:consoleUrl"},{name: "view:monitoringConfig"}] | unique_by(.name)')
+  /opt/keycloak/bin/kcadm.sh update clients/$api_client_id/authz/resource-server/resource/$openshift_resource_id --config $CONFIG_PATH -r lagoon -s "scopes=$openshift_scopes"
+
+  # view:token is no longer granted to any role, only legacy tokens can view it
+  /opt/keycloak/bin/kcadm.sh update clients/$api_client_id/authz/resource-server/permission/scope/$manage_openshift_id --config $CONFIG_PATH -r lagoon -f - <<EOF
+  {
+    "id": "$manage_openshift_id",
+    "name": "Manage Openshift",
+    "type": "scope",
+    "logic": "POSITIVE",
+    "decisionStrategy": "UNANIMOUS",
+    "resources": ["openshift"],
+    "scopes": ["delete","view:consoleUrl","view:monitoringConfig","update","add"],
+    "policies": ["[Lagoon] Users role for realm is Platform Owner"]
+  }
+EOF
+}
+
+function remove_project_view_private_key_permission {
+  local api_client_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients?clientId=api --config $CONFIG_PATH | jq -r '.[0]["id"]')
+  local permission_id=$(/opt/keycloak/bin/kcadm.sh get -r lagoon clients/$api_client_id/authz/resource-server/permission?name=View+Project+Private+Key --config $CONFIG_PATH | jq -r '.[0]["id"] // empty')
+
+  if [ -z "$permission_id" ]; then
+      echo "Project viewPrivateKey permission already removed"
+      return 0
+  fi
+
+  echo removing View Project Private Key permission, only legacy tokens can view project private keys
+
+  /opt/keycloak/bin/kcadm.sh delete clients/$api_client_id/authz/resource-server/permission/$permission_id --config $CONFIG_PATH -r lagoon
+}
+
 ##################
 # Initialization #
 ##################
@@ -579,6 +630,8 @@ function configure_keycloak {
     add_project_view_webhook_token_permission
     add_organization_view_webhook_token_permission
     add_api_audience_scope
+    split_openshift_view_token_permissions
+    remove_project_view_private_key_permission
 
     # always run last
     sync_client_secrets

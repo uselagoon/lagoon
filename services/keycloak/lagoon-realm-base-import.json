@@ -1343,6 +1343,12 @@
                 "name": "view:token"
               },
               {
+                "name": "view:consoleUrl"
+              },
+              {
+                "name": "view:monitoringConfig"
+              },
+              {
                 "name": "update"
               },
               {
@@ -1709,17 +1715,6 @@
             }
           },
           {
-            "name": "View Project Private Key",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "resources": "[\"project\"]",
-              "scopes": "[\"viewPrivateKey\"]",
-              "applyPolicies": "[\"[Lagoon] User has access to project\",\"[Lagoon] Users role for project is Owner\"]"
-            }
-          },
-          {
             "name": "Delete Task",
             "type": "scope",
             "logic": "POSITIVE",
@@ -1748,7 +1743,7 @@
             "decisionStrategy": "UNANIMOUS",
             "config": {
               "resources": "[\"openshift\"]",
-              "scopes": "[\"delete\",\"view:token\",\"update\",\"add\"]",
+              "scopes": "[\"delete\",\"view:consoleUrl\",\"view:monitoringConfig\",\"update\",\"add\"]",
               "applyPolicies": "[\"[Lagoon] Users role for realm is Platform Owner\"]"
             }
           },
@@ -3262,6 +3257,12 @@
           },
           {
             "name": "view:token"
+          },
+          {
+            "name": "view:consoleUrl"
+          },
+          {
+            "name": "view:monitoringConfig"
           },
           {
             "name": "invoke:guest"
