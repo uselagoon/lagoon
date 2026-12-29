@@ -8,22 +8,44 @@ import { encryptValue, decryptValue, usesCurrentKey } from '../resources/env-var
 // 1. Set ENVVAR_ENCRYPTION_KEY to the new key, and ENVVAR_ENCRYPTION_KEY_PREVIOUS to the old key(s).
 // 2. Run this script to re-encrypt every stored variable with the new key.
 // 3. Once complete, ENVVAR_ENCRYPTION_KEY_PREVIOUS can be removed.
+const MAX_ATTEMPTS = 5;
+
 (async () => {
   try {
     const rows = await query(sqlClientPool, knex('env_vars').select('id', 'value').toString());
     let rotated = 0;
     let skipped = 0;
     for (const row of rows) {
-      if (usesCurrentKey(row.value)) {
-        skipped++;
-        continue;
+      let current = row;
+      for (let attempt = 1; current; attempt++) {
+        if (usesCurrentKey(current.value)) {
+          skipped++;
+          break;
+        }
+        const encrypted = encryptValue(decryptValue(current.value), true);
+        // only update if the value is unchanged since it was read, so that a
+        // concurrent change is not overwritten. BINARY for an exact comparison.
+        const { affectedRows } = await query(
+          sqlClientPool,
+          knex('env_vars')
+            .where('id', current.id)
+            .whereRaw('BINARY value = ?', [current.value])
+            .update({ value: encrypted })
+            .toString()
+        );
+        if (affectedRows > 0) {
+          rotated++;
+          break;
+        }
+        if (attempt >= MAX_ATTEMPTS) {
+          throw new Error(`Unable to rotate variable ${current.id} after ${MAX_ATTEMPTS} attempts`);
+        }
+        // the row was changed or deleted, read it again
+        [current] = await query(
+          sqlClientPool,
+          knex('env_vars').select('id', 'value').where('id', current.id).toString()
+        );
       }
-      const encrypted = encryptValue(decryptValue(row.value), true);
-      await query(
-        sqlClientPool,
-        knex('env_vars').where('id', row.id).update({ value: encrypted }).toString()
-      );
-      rotated++;
     }
     logger.info(`Rotated ${rotated} variables, ${skipped} already used the current key`);
     process.exit(0);
