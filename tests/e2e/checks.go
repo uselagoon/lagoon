@@ -29,6 +29,12 @@ func attempts(n int) int {
 	return n
 }
 
+var sharedTransport = &http.Transport{
+	TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
+	IdleConnTimeout:     30 * time.Second,
+	MaxIdleConnsPerHost: 4,
+}
+
 // Request describes an HTTP check; zero values mean defaults.
 type Request struct {
 	URL        string
@@ -47,7 +53,7 @@ type Response struct {
 func (r Request) Do() (*Response, error) {
 	client := &http.Client{
 		Timeout:   30 * time.Second,
-		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+		Transport: sharedTransport,
 	}
 	if r.NoRedirect {
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -101,6 +107,9 @@ func (r Request) ContentAbsent(t *testing.T, unexpected string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if resp.Status != http.StatusOK {
+		t.Fatalf("%s returned status %d, want 200", r.URL, resp.Status)
+	}
 	if regexp.MustCompile(unexpected).MatchString(resp.Body) {
 		t.Fatalf("%s unexpectedly contains %q", r.URL, unexpected)
 	}
@@ -152,6 +161,9 @@ func (r Request) HeaderAbsent(t *testing.T, header string) {
 	resp, err := r.Do()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if resp.Status != http.StatusOK {
+		t.Fatalf("%s returned status %d, want 200", r.URL, resp.Status)
 	}
 	if _, ok := resp.Header[http.CanonicalHeaderKey(header)]; ok {
 		t.Fatalf("%s unexpectedly has header %s", r.URL, header)
