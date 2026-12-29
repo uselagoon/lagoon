@@ -22,7 +22,7 @@ const MAX_ATTEMPTS = 5;
           skipped++;
           break;
         }
-        const encrypted = encryptValue(decryptValue(current), true);
+        const encrypted = encryptValue(decryptValue(current));
         // only update if the value is unchanged since it was read, so that a
         // concurrent change is not overwritten. BINARY for an exact comparison.
         const { affectedRows } = await query(

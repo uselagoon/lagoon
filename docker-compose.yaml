@@ -90,6 +90,7 @@ services:
       - SSH_TOKEN_ENDPOINT=localhost
       - SSH_TOKEN_ENDPOINT_PORT=2020
       - ENABLE_SAVED_HISTORY_EXPORT=true
+      - ENVVAR_ENCRYPTION_KEY=${ENVVAR_ENCRYPTION_KEY:-local-dev-envvar-key}
     depends_on:
       api-lagoon-migrations:
         condition: service_started

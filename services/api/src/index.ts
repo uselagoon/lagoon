@@ -29,6 +29,8 @@ const makeGracefulShutdown = (server: Server) => {
 (async () => {
   if (!envHasConfig('JWTSECRET') || !envHasConfig('JWTAUDIENCE')) {
     logger.fatal('Environment variables `JWTSECRET`/`JWTAUDIENCE` are not set');
+  } else if (!envHasConfig('ENVVAR_ENCRYPTION_KEY')) {
+    logger.fatal('Environment variable `ENVVAR_ENCRYPTION_KEY` is not set');
   } else {
     await waitForKeycloak();
 

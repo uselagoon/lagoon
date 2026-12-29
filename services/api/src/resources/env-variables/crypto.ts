@@ -6,9 +6,12 @@ const PREFIX = 'enc:v1:';
 const deriveKey = (secret: string): Buffer =>
   crypto.createHash('sha256').update(secret).digest();
 
-const getKey = (): Buffer | null => {
+const getKey = (): Buffer => {
   const secret = getConfigFromEnv('ENVVAR_ENCRYPTION_KEY', '');
-  return secret ? deriveKey(secret) : null;
+  if (!secret) {
+    throw new Error('ENVVAR_ENCRYPTION_KEY must be configured.');
+  }
+  return deriveKey(secret);
 };
 
 // previous keys (comma separated) are only used for decryption, to allow key rotation
@@ -20,17 +23,10 @@ const getPreviousKeys = (): Buffer[] =>
     .map(deriveKey);
 
 // The `encrypted` column records whether a stored value is ciphertext. The value
-// itself is never inspected to decide this, so that any plaintext can be stored.
-export const encryptValue = (value: string, required = false): { value: string, encrypted: boolean } => {
-  const key = getKey();
-  if (!key) {
-    if (required) {
-      throw new Error('ENVVAR_ENCRYPTION_KEY must be configured to store hidden variables.');
-    }
-    return { value, encrypted: false };
-  }
+// of an unencrypted row is never inspected, so that any plaintext can be stored.
+export const encryptValue = (value: string): { value: string, encrypted: boolean } => {
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getKey(), iv);
   const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return {
@@ -49,15 +45,17 @@ const decryptWithKey = (value: string, key: Buffer): string => {
   ]).toString('utf8');
 };
 
+// A row flagged as encrypted but without the prefix was overwritten by an API pod
+// from a release without encryption, during an upgrade. Its value is plaintext.
+const isCiphertext = (row: { value: string, encrypted?: boolean | number }): boolean =>
+  !!row.encrypted && row.value.startsWith(PREFIX);
+
 export const decryptValue = (row: { value: string, encrypted?: boolean | number }): string => {
-  const { value, encrypted } = row;
-  if (!encrypted) {
+  const { value } = row;
+  if (!isCiphertext(row)) {
     return value;
   }
   const key = getKey();
-  if (!key) {
-    throw new Error('ENVVAR_ENCRYPTION_KEY must be configured to read encrypted variables.');
-  }
   try {
     return decryptWithKey(value, key);
   } catch (e) {
@@ -74,10 +72,10 @@ export const decryptValue = (row: { value: string, encrypted?: boolean | number 
 
 // true if the value is encrypted with the current key
 export const usesCurrentKey = (row: { value: string, encrypted?: boolean | number }): boolean => {
-  const key = getKey();
-  if (!row.encrypted || !key) {
+  if (!isCiphertext(row)) {
     return false;
   }
+  const key = getKey();
   try {
     decryptWithKey(row.value, key);
     return true;

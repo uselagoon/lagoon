@@ -352,7 +352,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
     orgId = org.id;
     updateData = {
       name: envVarName,
-      ...encryptValue(value, !!hidden),
+      ...encryptValue(value),
       hidden: !!hidden,
       scope,
       organization: org.id,
@@ -378,7 +378,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
       }
       updateData = {
         name: envVarName,
-        ...encryptValue(value, !!hidden),
+        ...encryptValue(value),
         hidden: !!hidden,
         scope,
         project: project.id,
@@ -409,7 +409,7 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
       }
       updateData = {
         name: envVarName,
-        ...encryptValue(value, !!hidden),
+        ...encryptValue(value),
         hidden: !!hidden,
         scope,
         environment: environment.id,
@@ -432,7 +432,6 @@ export const addOrUpdateEnvVariableByName: ResolverFn = async (
         throw new Error(`Variable "${envVarName}" is hidden and cannot be unhidden.`);
       }
       updateData['hidden'] = true;
-      Object.assign(updateData, encryptValue(value, true));
     }
   }
 
