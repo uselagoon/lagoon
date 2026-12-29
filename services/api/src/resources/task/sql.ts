@@ -211,10 +211,6 @@ export const Sql = {
       knex('advanced_task_definition_argument')
         .where('advanced_task_definition_argument.advanced_task_definition', '=', id)
         .toString(),
-    selectAdvancedTaskDefinitionArgumentById:(id: number) =>
-      knex('advanced_task_definition_argument')
-        .where('advanced_task_definition_argument.id', '=', id)
-        .toString(),
     deleteAdvancedTaskDefinitionArgumentByTaskDef:(advanced_task_definition: number) =>
       knex('advanced_task_definition_argument')
         .where('advanced_task_definition_argument.advanced_task_definition', '=', advanced_task_definition)
