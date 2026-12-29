@@ -9,8 +9,16 @@
     ```
 
 2. 作成する設定ファイルのディレクトリを作成し、バージョン管理されていることを確認します。`values.yml`ファイルを参照するコマンドでこのパスを参照してください。
-3. 作成したディレクトリに`values.yml`を作成します。エンドポイントURLを更新します(それらを`api.lagoon.example.com`からあなたの値に変更します)。
-   例: [https://github.com/uselagoon/lagoon-charts/blob/main/charts/lagoon-core/ci/linter-values.yaml](https://github.com/uselagoon/lagoon-charts/blob/main/charts/lagoon-core/ci/linter-values.yaml)
+3. 作成したディレクトリに`values.yml`を作成します。このファイルで、Lagoonをどのように構成するかを宣言します。必須の設定とオプションの設定があります。参考になる例は[こちら](https://github.com/uselagoon/lagoon-charts/blob/main/charts/lagoon-core/ci/linter-values.yaml)にあります。ヒント:
+   1. エンドポイントURL(`lagoonAPIURL`、`keycloakFrontEndURL`、`lagoonUIURL`など)を、プレースホルダー(例: `api.example.com`)からあなたのエンドポイントに更新します。
+   2. 必要に応じて、`lagoonSeedUsername`、`lagoonSeedPassword`、`lagoonSeedOrganization`を設定することで、初期ユーザー(「シードユーザー」)および/または組織(「シード組織」)をインストール時に自動的に作成できます。例:
+
+   ```yaml title="初期ユーザーと組織の設定"
+   lagoonSeedUsername: test@example.com
+   lagoonSeedPassword: password
+   lagoonSeedOrganization: example-org
+   ```
+
 4. 次に、`values.yml`を指定して`helm upgrade --install`コマンドを実行します。以下のようになります:
 
     ```bash title="values.ymlを使用してHelmをアップグレード"
@@ -52,13 +60,16 @@ kubectl -n lagoon-core get secret lagoon-core-keycloak -o jsonpath="{.data.KEYCL
     2. 保存します。
 
 
-## UI にログインします。 { #log-in-to-the-ui }
+## UIにログインする { #log-in-to-the-ui }
 
-これで、UI の `values.yml` で定義した URL で Lagoon UI にアクセスできるはずです。
+これで、`values.yml`の`lagoonUIURL`で定義したURLでLagoon UIにアクセスできるはずです。
+上記の手順でシードユーザーを設定した場合は、その認証情報を使用してログインできます。
+たとえば、次のように設定した場合:
 
-1. ユーザー名: `lagoonadmin`
-2. シークレット: `lagoon-core-keycloak` シークレット キー値: `LAGOON-CORE-KEYCLOAK` を使用します。
-3. シークレットを取得します。
-    ```bash title="秘密を取得する"
-        kubectl -n lagoon-core get secret lagoon-core-keycloak -o jsonpath="{.data.KEYCLOAK_LAGOON_ADMIN_PASSWORD}" | base64 --decode
-    ```
+   ```yaml
+   lagoonSeedUsername: test@example.com
+   lagoonSeedPassword: password
+   ```
+
+ユーザー名「test@example.com」とパスワード「password」でログインできます。
+それ以外の場合、ユーザーは[GraphQL API](../interacting/graphql-queries.md)を直接操作するか、[Lagoon CLI](lagoon-cli.md)を使用して作成できます。
