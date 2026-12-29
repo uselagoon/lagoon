@@ -2163,8 +2163,10 @@ async function copyProjectVariablesFromProject(input: copyProjectVariables) {
   const sourceVariables = await query(input.sqlClientPool, knex('env_vars').where('project', input.sourceProjectId).toString());
   const destinationVariables = await query(input.sqlClientPool, knex('env_vars').where('project', input.destinationProjectId).toString());
   for (const item of sourceVariables) {
-    if (destinationVariables.some(d => d.name === item.name && d.hidden)) {
-      throw new Error(`Variable "${item.name}" is hidden in the destination and cannot be changed.`);
+    // reject before any values are compared, otherwise the success or failure of the
+    // copy would reveal whether a hidden value matches a visible one
+    if (destinationVariables.some(d => d.name === item.name && (d.hidden || item.hidden))) {
+      throw new Error(`Variable "${item.name}" already exists in the destination and is hidden in the source or destination, it cannot be copied.`);
     }
   }
   for (const item of sourceVariables) {
@@ -2229,8 +2231,10 @@ async function copyEnvironmentVariablesFromProject(input: copyEnvironmentVariabl
   const sourceVariables = await query(input.sqlClientPool, knex('env_vars').where('environment', input.sourceEnvironmentId).toString());
   const destinationVariables = await query(input.sqlClientPool, knex('env_vars').where('environment', input.destinationEnvironmentId).toString());
   for (const item of sourceVariables) {
-    if (destinationVariables.some(d => d.name === item.name && d.hidden)) {
-      throw new Error(`Variable "${item.name}" is hidden in the destination and cannot be changed.`);
+    // reject before any values are compared, otherwise the success or failure of the
+    // copy would reveal whether a hidden value matches a visible one
+    if (destinationVariables.some(d => d.name === item.name && (d.hidden || item.hidden))) {
+      throw new Error(`Variable "${item.name}" already exists in the destination and is hidden in the source or destination, it cannot be copied.`);
     }
   }
   for (const item of sourceVariables) {
