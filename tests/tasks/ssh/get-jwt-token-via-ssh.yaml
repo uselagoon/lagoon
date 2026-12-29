@@ -1,3 +1,0 @@
-- name: "{{ testname }} - getting a new login token from ssh-auth on {{ ssh_token_host }} on port {{ ssh_token_port }}"
-  command: ssh lagoon@{{ ssh_token_host }} -p {{ ssh_token_port }} token
-  register: token

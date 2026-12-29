@@ -1,0 +1,5 @@
+query taskById {
+  taskById(id: {{ .id }}) {
+    status
+  }
+}

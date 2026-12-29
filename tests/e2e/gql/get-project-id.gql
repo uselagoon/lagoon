@@ -1,0 +1,6 @@
+query getProjectID {
+  projectByName(name: "{{ .project }}") {
+    id
+    name
+  }
+}

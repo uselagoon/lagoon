@@ -266,7 +266,7 @@ $(build-localdevimages):
 	$(call docker_build,$(image),local-dev/$(folder)/Dockerfile,local-dev/$(folder))
 	$(call scan_image,$(image),)
 
-# Image with ansible test
+# Image with the Go e2e test suite
 build/tests:
 	$(eval image = $(subst build/,,$@))
 	$(call docker_buildx_create)
@@ -1091,7 +1091,7 @@ k3d/seed-data: k3d/generate-user-keys
 		-e JWTAUDIENCE=api.dev \
 		-e JWTUSER=localadmin \
 		uselagoon/tests \
-		python3 /ansible/tasks/api/admin_token.py) && \
+		admin-token) && \
 	echo "Loading API seed data" && \
 	export SSH_PORTAL_HOST="$$($(KUBECTL) -n lagoon get services lagoon-remote-ssh-portal -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" && \
 	export SSH_PORTAL_PORT="$$($(KUBECTL) -n lagoon get services lagoon-remote-ssh-portal -o jsonpath='{.spec.ports[0].port}')" && \

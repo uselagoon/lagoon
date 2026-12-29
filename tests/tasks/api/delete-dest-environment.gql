@@ -1,8 +1,0 @@
-mutation deleteProject {
-  deleteEnvironment(
-    input:{
-      name: "{{ branch }}",
-      project: "{{ destProject }}"
-    }
-  )
-}

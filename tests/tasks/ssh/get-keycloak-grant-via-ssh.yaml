@@ -1,6 +1,0 @@
-- name: "{{ testname }} - getting a new keycloak grant from ssh-auth on {{ ssh_token_host }} on port {{ ssh_token_port }}"
-  block:
-    - command: ssh lagoon@{{ ssh_token_host }} -p {{ ssh_token_port }} grant
-      register: grant
-    - set_fact:
-        token: "{{ (grant.stdout | from_json).access_token }}"
