@@ -35,18 +35,15 @@ export class LagoonLogsTransport extends Transport {
       };
     }
 
-    log(info: any, next: () => void): any {
-      const lagoonLogsPayload = this.parseLagoonLogsPayload(info);
-      setImmediate(() => this.emit('logged', lagoonLogsPayload));
-
+    private saveAuditLog = (info) => {
       // USER ACTIVITY AUDIT LOGGING
       // only authenticated access_token requests, not internal tokens (aka legacy tokens)
       // saving internal tokens to the event log would result in massive amounts of logged data
       // ideally LEGACY_EXPIRY_MAX and LEGACY_EXPIRY_REJECT are tuned to ensure use of legacy tokens is useless outside
       // of internal systems
       if (info.event && info.event != "api:unknownEvent" && info.payload?.resource && info.user?.access_token) {
-        // try and determine the user request from headers, fall back to api
-        const requestSource = info.headers['referer'] ? AuditSourceType.UI : info.headers['user-agent'].includes("lagoon-client") ? AuditSourceType.CLI : AuditSourceType.API
+        // try and determine the user request from headers (which are optional), fall back to api
+        const requestSource = info.headers?.['referer'] ? AuditSourceType.UI : info.headers?.['user-agent']?.includes("lagoon-client") ? AuditSourceType.CLI : AuditSourceType.API
         const aLog = {
           usid: info.user.access_token.content.sub,
           emailAddress: info.user.access_token ? info.user.access_token.content.email : info.user.iss,
@@ -63,26 +60,39 @@ export class LagoonLogsTransport extends Transport {
           auditEvent: `${info.event}`,
           organizationId: info.payload?.organizationId || null,
         }
-        try {
-          // save the log
-          query(
-            sqlClientPool,
-            Sql.insertAuditLog(aLog)
-          );
-        } catch (err) {
-          logger.warn(`unable to save auditlog ${JSON.stringify(aLog)}`)
-        }
+        // save the log
+        query(
+          sqlClientPool,
+          Sql.insertAuditLog(aLog)
+        ).catch(err => logger.warn(`unable to save auditlog ${JSON.stringify(aLog)}: ${err.message}`));
+      }
+    }
+
+    log(info: any, next: () => void): any {
+      // `next` always has to be called and nothing may be thrown from here, otherwise winston stops
+      // passing any further messages to all of the transports of this logger
+      try {
+        this.saveAuditLog(info);
+      } catch (err) {
+        logger.warn(`unable to save auditlog for ${info.event}: ${err.message}`);
       }
 
-      // all user activity logs including legacy tokens are still shipped to the lagoon-logs queue
-      sendToLagoonLogs(
-        lagoonLogsPayload.severity,
-        lagoonLogsPayload.project,
-        lagoonLogsPayload.uuid,
-        lagoonLogsPayload.event,
-        lagoonLogsPayload.meta,
-        lagoonLogsPayload.message
-      );
+      try {
+        const lagoonLogsPayload = this.parseLagoonLogsPayload(info);
+        setImmediate(() => this.emit('logged', lagoonLogsPayload));
+
+        // all user activity logs including legacy tokens are still shipped to the lagoon-logs queue
+        sendToLagoonLogs(
+          lagoonLogsPayload.severity,
+          lagoonLogsPayload.project,
+          lagoonLogsPayload.uuid,
+          lagoonLogsPayload.event,
+          lagoonLogsPayload.meta,
+          lagoonLogsPayload.message
+        );
+      } catch (err) {
+        logger.warn(`unable to send user activity to lagoon-logs for ${info.event}: ${err.message}`);
+      }
       next();
     }
 }
