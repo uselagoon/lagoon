@@ -20,6 +20,12 @@ exports.up = async function(knex) {
       table.boolean('hidden').notNullable().defaultTo(0);
     });
   }
+  // encrypted values are longer than the plaintext and can exceed TEXT, so widen
+  // the column even if encryption is only enabled later. down() leaves it widened
+  // to avoid truncating large values.
+  await knex.schema.alterTable('env_vars', (table) => {
+    table.text('value', 'mediumtext').notNullable().alter();
+  });
   if (!process.env.ENVVAR_ENCRYPTION_KEY) {
     return;
   }
