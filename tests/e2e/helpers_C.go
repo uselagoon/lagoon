@@ -52,6 +52,8 @@ func (f scmFlowC) branchC(t *testing.T, cfg Config, api *Client, branch string, 
 	api.ExpectDeploymentStatus(t, ns, "complete")
 	f.deleteC(t, repo, branch)
 	Request{URL: url}.ReturnCode(t, cfg.DeletedStatusCode)
+	// The route can disappear before the environment does, so wait before pushing the branch again.
+	api.ExpectEnvironmentRemoved(t, f.project, branch)
 
 	// Second round: recreate the repo and deploy again.
 	repo = f.newRepoC(t, cfg)
@@ -62,10 +64,11 @@ func (f scmFlowC) branchC(t *testing.T, cfg Config, api *Client, branch string, 
 	// Push a new commit and verify it deploys.
 	second := repo.EmptyCommitPush(t, branch)
 	f.pushC(t, repo, branch, second)
+	BranchDeployed(t, url, second, branch)
+	// Checked once the new commit is live, so the latest deployment is not still the first one.
 	if checkSource {
 		api.ExpectDeploymentSource(t, ns, "Schnitzel", "WEBHOOK")
 	}
-	BranchDeployed(t, url, second, branch)
 
 	// Push two commits but only send a webhook for the first; it must deploy.
 	third := repo.EmptyCommitPush(t, branch)

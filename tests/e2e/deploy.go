@@ -86,6 +86,28 @@ func (c *Client) removeProject(t *testing.T, name string) error {
 	return nil
 }
 
+// ExpectEnvironmentRemoved polls until the API no longer lists the environment.
+func (c *Client) ExpectEnvironmentRemoved(t *testing.T, project, branch string) {
+	t.Helper()
+	Eventually(t, "environment "+project+"/"+branch+" removed", attempts(30), 10*time.Second, func() error {
+		data, err := c.GraphQLErr(c.AdminToken(t), RenderGQL(t, "get-project-environments", Vars{"project": project}))
+		if err != nil {
+			return err
+		}
+		p, ok := data["projectByName"].(map[string]any)
+		if !ok {
+			return errf("project %s not found: %v", project, data)
+		}
+		envs, _ := p["environments"].([]any)
+		for _, env := range envs {
+			if String(env, "name") == branch {
+				return errf("environment still exists")
+			}
+		}
+		return nil
+	})
+}
+
 // DeployBranch runs deployEnvironmentBranch (optionally at sha) and waits for the build pod, retrying 3 times.
 func (c *Client) DeployBranch(t *testing.T, project, branch, sha string) {
 	t.Helper()
