@@ -284,7 +284,7 @@ s3-images += $(service-images)
 # Builds all Images
 .PHONY: build
 build:
-    echo "Starting build ..."
+	echo "Starting build ..."
 	$(call docker_buildx_create)
 	$(call docker_build,default)
 
