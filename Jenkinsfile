@@ -17,11 +17,6 @@ pipeline {
         notifySlack('STARTED')
       }
     }
-    stage ('env') {
-      steps {
-        sh 'env'
-      }
-    }
     stage ('skip on docs commit.') {
       when {
         anyOf {
