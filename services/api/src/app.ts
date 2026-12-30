@@ -17,6 +17,8 @@ app.use(compression());
 // Automatically decode json.
 app.use(json());
 
+// Here I'm going to add some arbitrary comments, just to see if the build works.
+
 // Add custom configured logger (morgan through winston).
 app.use(
   morgan('combined', {
