@@ -12,7 +12,7 @@ pipeline {
   }
 
   stages {
-    stage ('notify started') {
+    stage ('notify started!!!') {
       steps {
         notifySlack('STARTED')
       }
@@ -22,7 +22,7 @@ pipeline {
         sh 'env'
       }
     }
-    stage ('skip on docs commit') {
+    stage ('skip on docs commit.') {
       when {
         anyOf {
           changeRequest branch: 'docs\\/.*', comparator: 'REGEXP'
@@ -41,7 +41,7 @@ pipeline {
     // we don't do this all the time to still profit from image layer caching
     // but we want this on tag deployments in order to ensure that we publish
     // images always with the newest possible images.
-    stage ('clean docker image cache') {
+    stage ('clean docker image cache.') {
       when {
         buildingTag()
         expression {
@@ -52,7 +52,7 @@ pipeline {
         sh script: "docker image prune -af", label: "Pruning images"
       }
     }
-    stage ('build and push images') {
+    stage ('build and push images.') {
       when {
         expression {
             !skipRemainingStages
