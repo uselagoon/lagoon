@@ -8,6 +8,6 @@ _Please remember that this is not to replace your current support channels - tho
 
 For bugs, support requests, and repository-specific questions, please open an issue in the appropriate [uselagoon repository](https://github.com/orgs/uselagoon/repositories).
 
-For non-support questions, idea sharing and general community conversation, please start a [GitHub Discussion](https://github.com/uselagoon/lagoon/discussions).
+For non-support questions, idea sharing, and general community conversation, please start a [GitHub Discussion](https://github.com/uselagoon/lagoon/discussions).
 
 Please continue to follow our [Code of Conduct](../code-of-conduct.md) and [Participation Guidelines](participation.md).
