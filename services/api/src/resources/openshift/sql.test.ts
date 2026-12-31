@@ -1,4 +1,4 @@
-const { Sql } = require('./sql');
+import { Sql } from './sql';
 
 describe('Sql', () => {
   describe('updateOpenshift', () => {
@@ -6,8 +6,8 @@ describe('Sql', () => {
       const input = {
         id: 1,
         patch: {
-          name: 'test'
-        }
+          name: 'test',
+        },
       };
 
       const ret = Sql.updateOpenshift(input);

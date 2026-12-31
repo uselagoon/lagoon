@@ -1,6 +1,6 @@
-const { Sql } = require('./sql');
+import { Sql } from './sql';
 
-describe('Resolvers', () => {
+describe('Sql', () => {
   describe('updateProject', () => {
     it('should return proper update statement', () => {
       const input = {
