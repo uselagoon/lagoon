@@ -2,6 +2,21 @@ import { updateOrganization } from './resolvers';
 
 // node-fetch is ESM only and can't be loaded by jest; nothing here makes a request
 jest.mock('node-fetch', () => jest.fn());
+// both redis clients connect when imported; nothing here talks to redis
+jest.mock('../../clients/redisClient', () => ({
+  redisClient: { on: jest.fn() },
+  get: jest.fn(),
+  del: jest.fn(),
+  config: {}
+}));
+jest.mock('../../clients/pubSub', () => ({
+  EVENTS: {},
+  pubSub: {},
+  createEnvironmentFilteredSubscriber: jest.fn(),
+  createProjectFilteredSubscriber: jest.fn(),
+  createOrganizationFilteredSubscriber: jest.fn()
+}));
+jest.mock('../../clients/sqlClient', () => ({ sqlClientPool: {} }));
 jest.mock('../../util/db', () => ({
   ...jest.requireActual('../../util/db'),
   query: jest.fn(async () => [{ id: 1, name: 'test-organization' }])
