@@ -1,7 +1,7 @@
-const { Sql } = require('./sql');
+import { Sql } from './sql';
 
 describe('Sql', () => {
-  describe('selectAssignedProjectNotificationByName', () => {
+  describe('selectProjectNotificationByNotificationName', () => {
     it('should create proper statement', () => {
       const input = { name: 'slack_foo', type: 'slack' };
       const ret = Sql.selectProjectNotificationByNotificationName(input);
@@ -36,7 +36,7 @@ describe('Sql', () => {
     });
   });
 
-  describe('selectCustomer', () => {
+  describe('selectNotificationSlackByName', () => {
     it('should create a proper query', () => {
       const ret = Sql.selectNotificationSlackByName('n1');
       expect(ret).toMatchSnapshot();
