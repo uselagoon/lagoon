@@ -1,4 +1,4 @@
-const { Sql } = require('./sql');
+import { Sql } from './sql';
 
 describe('Sql', () => {
   describe('updateEnvironment', () => {
@@ -13,7 +13,7 @@ describe('Sql', () => {
       expect(ret).toMatchSnapshot();
     });
   });
-  describe('selectEnvironment', () => {
+  describe('selectEnvirselectEnvironmentByIdonment', () => {
     it('should create a proper query', () => {
       const ret = Sql.selectEnvironmentById(1);
       expect(ret).toMatchSnapshot();
