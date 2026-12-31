@@ -8,7 +8,9 @@
     "build": "tsc --build",
     "format": "prettier-eslint --write '**/*.js'",
     "lint": "../eslint-config-lagoon-node/node_modules/.bin/eslint .",
-    "test": "jest"
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:ci": "jest --ci --coverage"
   },
   "devDependencies": {
     "@types/amqp-connection-manager": "^2.0.12",
@@ -18,6 +20,7 @@
     "prettier": "^3.2.5",
     "prettier-eslint-cli": "^8.0.1",
     "ts-jest": "^29.1.2",
+    "ts-node": "^10.9.2",
     "tsc-silent": "^1.2.2",
     "typescript": "^5.3.3"
   },
