@@ -1,6 +1,6 @@
 module github.com/uselagoon/lagoon/taskimages/projectclone
 
-go 1.25
+go 1.25.0
 
 require (
 	github.com/uselagoon/machinery v0.0.35
@@ -39,7 +39,7 @@ require (
 	golang.org/x/oauth2 v0.34.0 // indirect
 	golang.org/x/sys v0.40.0 // indirect
 	golang.org/x/term v0.39.0 // indirect
-	golang.org/x/text v0.23.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	golang.org/x/time v0.9.0 // indirect
 	google.golang.org/protobuf v1.36.5 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
