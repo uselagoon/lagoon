@@ -1,0 +1,23 @@
+import { Sql } from './sql';
+
+describe('Sql', () => {
+  describe('updateSshKey', () => {
+    it('should create a proper query', () => {
+      const input = {
+        id: 1,
+        patch: {
+          keyType: 'ssh-rsa',
+        },
+      };
+      const ret = Sql.updateSshKey(input);
+      expect(ret).toMatchSnapshot();
+    });
+  });
+
+  describe('selectSshKey', () => {
+    it('should create a proper query', () => {
+      const ret = Sql.selectSshKey(1);
+      expect(ret).toMatchSnapshot();
+    });
+  });
+});
