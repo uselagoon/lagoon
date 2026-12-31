@@ -1,19 +1,10 @@
 import * as R from 'ramda';
 import { query } from '../../util/db';
-import { IKeycloakAuthAttributes, KeycloakUnauthorizedError } from '../../util/auth';
+import { IKeycloakAuthAttributes } from '../../util/auth';
+import { KeycloakUnauthorizedError } from '../../util/errors';
 import { Sql } from './sql';
-import { Helpers } from './helpers';
 import { Helpers as environmentHelpers } from '../environment/helpers';
 import { Helpers as projectHelpers } from '../project/helpers';
-import { Validators as envValidators } from '../environment/validators';
-import {
-  TaskRegistration,
-  newTaskRegistrationFromObject
-} from './models/taskRegistration';
-import convertDateToMYSQLDateTimeFormat from '../../util/convertDateToMYSQLDateTimeFormat';
-import { sqlClientPool } from '../../clients/sqlClient';
-
-
 
 export const advancedTaskFunctions = (sqlClientPool, models, hasPermission = null, adminScopes) => {
     //Here we use partial application to generate a query runner

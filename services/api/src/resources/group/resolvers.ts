@@ -5,7 +5,7 @@ import { logger } from '../../loggers/logger';
 import { isPatchEmpty } from '../../util/db';
 import { GroupNotFoundError } from '../../models/group';
 import { Helpers as projectHelpers } from '../project/helpers';
-import { KeycloakUnauthorizedError } from '../../util/auth';
+import { KeycloakUnauthorizedError } from '../../util/errors';
 import { Helpers as organizationHelpers } from '../organization/helpers';
 import { Helpers } from './helpers';
 import { sqlClientPool } from '../../clients/sqlClient';
