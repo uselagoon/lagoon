@@ -7,6 +7,7 @@ import { keycloakGrantManager } from '../clients/keycloakClient';
 const { userActivityLogger } = require('../loggers/userActivityLogger');
 import { Group } from '../models/group';
 import { User } from '../models/user';
+import { KeycloakUnauthorizedError } from './errors';
 
 export interface LegacyToken {
   iat: number;
@@ -181,13 +182,6 @@ export const legacyHasPermission = legacyCredentials => {
     }
   };
 };
-
-export class KeycloakUnauthorizedError extends Error {
-  constructor(message?: string) {
-    super(message);
-    this.name = 'KeycloakUnauthorizedError';
-  }
-}
 
 export const keycloakHasPermission = (grant, modelClients, serviceAccount, currentUser, groupRoleProjectIds) => {
   const GroupModel = Group(modelClients);

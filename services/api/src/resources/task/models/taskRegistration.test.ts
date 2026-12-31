@@ -1,13 +1,20 @@
-import {TaskRegistration, newTaskRegistrationFromObject} from './taskRegistration'
+import { newTaskRegistrationFromObject } from './taskRegistration';
 
-test("newTaskRegistrationFromObject returns a filled TaskRegistration object", () => {
-    let payloadData = {
-        type: "STANDARD",
-        environment: 5,
-        command: "command here"
-    }
+describe('newTaskRegistrationFromObject', () => {
+  it('returns a TaskRegistration filled from the payload', () => {
+    const payload = {
+      type: 'STANDARD',
+      environment: 5,
+      command: 'command here',
+    };
 
-    let retObject = newTaskRegistrationFromObject(payloadData)
-    expect(retObject.type).toEqual("STANDARD")
+    const registration = newTaskRegistrationFromObject(payload);
 
-})
+    expect(registration).toEqual({
+      type: 'STANDARD',
+      environment: 5,
+      command: 'command here',
+    });
+    expect(registration).not.toBe(payload);
+  });
+});

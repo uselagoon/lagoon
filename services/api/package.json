@@ -6,8 +6,9 @@
   "scripts": {
     "format": "prettier-eslint --write '**/*.js'",
     "lint": "../../node-packages/eslint-config-lagoon-node/node_modules/.bin/eslint .",
-    "test": "jest --forceExit --detectOpenHandles --maxWorkers=10",
-    "test:watch": "jest --forceExit --detectOpenHandles --maxWorkers=10 --watch",
+    "test": "jest",
+    "test:ci": "jest --ci --coverage",
+    "test:watch": "jest --watch",
     "build": "tsc --build",
     "sync:gitlab:users": "node dist/gitlab-sync/users",
     "sync:gitlab:groups": "node dist/gitlab-sync/groups",
@@ -78,6 +79,7 @@
     "prettier": "^3.2.5",
     "prettier-eslint-cli": "^8.0.1",
     "ts-jest": "^29.1.2",
+    "ts-node": "^10.9.2",
     "tsc-watch": "^6.0.4",
     "typescript": "^5.3.3"
   }

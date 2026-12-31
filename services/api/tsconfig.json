@@ -5,6 +5,7 @@
     "moduleResolution": "node"
   },
   "include": ["./src"],
+  "exclude": ["src/test/**", "src/**/*.test.ts"],
   "references": [
     { "path": "../../node-packages/commons" }
   ]

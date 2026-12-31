@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { createJWTWithoutUserId } from '../jwt';
+import { createJWTWithoutUserId } from './jwt';
 
 describe('createJWT', () => {
   test('should create token properly', async () => {

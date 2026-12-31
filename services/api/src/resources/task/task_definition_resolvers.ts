@@ -17,7 +17,7 @@ import {
 } from './models/taskRegistration';
 import * as advancedTaskArgument from './models/advancedTaskDefinitionArgument'
 import * as advancedTaskToolbox from './advancedtasktoolbox';
-import { KeycloakUnauthorizedError } from '../../util/auth';
+import { KeycloakUnauthorizedError } from '../../util/errors';
 import { generateTaskName } from '@lagoon/commons/dist/util/lagoon';
 import { TaskSourceType } from '@lagoon/commons/dist/types';
 

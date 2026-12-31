@@ -1,21 +1,22 @@
-const { Sql } = require('./sql');
+import { Sql } from './sql';
 
 describe('Sql', () => {
-  describe('updateEnvironment', () => {
+  describe('updateSshKey', () => {
     it('should create a proper query', () => {
       const input = {
         id: 1,
         patch: {
-          project: 1,
+          keyType: 'ssh-rsa',
         },
       };
-      const ret = Sql.updateEnvironment(input);
+      const ret = Sql.updateSshKey(input);
       expect(ret).toMatchSnapshot();
     });
   });
-  describe('selectEnvironment', () => {
+
+  describe('selectSshKey', () => {
     it('should create a proper query', () => {
-      const ret = Sql.selectEnvironmentById(1);
+      const ret = Sql.selectSshKey(1);
       expect(ret).toMatchSnapshot();
     });
   });
