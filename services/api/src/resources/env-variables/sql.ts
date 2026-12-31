@@ -3,7 +3,7 @@ import { knex } from '../../util/db';
 export const Sql = {
   selectEnvVariable: (id: number) =>
     knex('env_vars')
-      .select('id', 'name', 'value', 'scope')
+      .select('id', 'name', 'value', 'scope', 'hidden as hidden', 'encrypted')
       .where('id', '=', id)
       .toString(),
   insertEnvVariable: ({
@@ -13,6 +13,8 @@ export const Sql = {
     scope,
     project,
     environment,
+    hidden,
+    encrypted,
   }: {
     id?: number,
     name: string,
@@ -20,6 +22,8 @@ export const Sql = {
     scope: string,
     project?: number,
     environment?: number,
+    hidden?: boolean,
+    encrypted?: boolean,
   }) =>
     knex('env_vars')
       .insert({
@@ -29,6 +33,8 @@ export const Sql = {
         scope,
         project,
         environment,
+        hidden: hidden ? 1 : 0,
+        encrypted: encrypted ? 1 : 0,
       })
       .toString(),
   deleteEnvVariable: (id: number) =>
@@ -74,7 +80,7 @@ export const Sql = {
       .toString(),
   selectEnvVarsWithoutValueByProjectId: (projectId: number) =>
       knex('env_vars')
-        .select('id', 'name', 'scope')
+        .select('id', 'name', 'scope', 'hidden as hidden')
         .where('env_vars.project', '=', projectId)
         .orderBy('env_vars.name', 'asc')
         .toString(),
@@ -86,7 +92,7 @@ export const Sql = {
       .toString(),
   selectEnvVarsWithoutValueByEnvironmentId: (environmentId: number) =>
       knex('env_vars')
-        .select('id', 'name', 'scope')
+        .select('id', 'name', 'scope', 'hidden as hidden')
         .where('env_vars.environment', '=', environmentId)
         .orderBy('env_vars.name', 'asc')
         .toString(),
