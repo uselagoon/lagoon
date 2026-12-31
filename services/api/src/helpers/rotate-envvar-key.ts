@@ -12,43 +12,52 @@ const MAX_ATTEMPTS = 5;
 
 (async () => {
   try {
-    const rows = await query(sqlClientPool, knex('env_vars').select('id', 'value', 'encrypted').toString());
+    // fail early if no key is configured, rather than once for every row
+    encryptValue('');
+    const rows = await query(sqlClientPool, knex('env_vars').select('id', 'name', 'value', 'encrypted').toString());
     let rotated = 0;
     let skipped = 0;
+    let failed = 0;
     for (const row of rows) {
-      let current = row;
-      for (let attempt = 1; current; attempt++) {
-        if (usesCurrentKey(current)) {
-          skipped++;
-          break;
+      try {
+        let current = row;
+        for (let attempt = 1; current; attempt++) {
+          if (usesCurrentKey(current)) {
+            skipped++;
+            break;
+          }
+          const encrypted = encryptValue(decryptValue(current));
+          // only update if the value is unchanged since it was read, so that a
+          // concurrent change is not overwritten. BINARY for an exact comparison.
+          const { affectedRows } = await query(
+            sqlClientPool,
+            knex('env_vars')
+              .where('id', current.id)
+              .whereRaw('BINARY value = ?', [current.value])
+              .update(encrypted)
+              .toString()
+          );
+          if (affectedRows > 0) {
+            rotated++;
+            break;
+          }
+          if (attempt >= MAX_ATTEMPTS) {
+            throw new Error(`Value still changing after ${MAX_ATTEMPTS} attempts`);
+          }
+          // the row was changed or deleted, read it again
+          [current] = await query(
+            sqlClientPool,
+            knex('env_vars').select('id', 'name', 'value', 'encrypted').where('id', current.id).toString()
+          );
         }
-        const encrypted = encryptValue(decryptValue(current));
-        // only update if the value is unchanged since it was read, so that a
-        // concurrent change is not overwritten. BINARY for an exact comparison.
-        const { affectedRows } = await query(
-          sqlClientPool,
-          knex('env_vars')
-            .where('id', current.id)
-            .whereRaw('BINARY value = ?', [current.value])
-            .update(encrypted)
-            .toString()
-        );
-        if (affectedRows > 0) {
-          rotated++;
-          break;
-        }
-        if (attempt >= MAX_ATTEMPTS) {
-          throw new Error(`Unable to rotate variable ${current.id} after ${MAX_ATTEMPTS} attempts`);
-        }
-        // the row was changed or deleted, read it again
-        [current] = await query(
-          sqlClientPool,
-          knex('env_vars').select('id', 'value', 'encrypted').where('id', current.id).toString()
-        );
+      } catch (e) {
+        // carry on, so that one bad row does not prevent the others being rotated
+        failed++;
+        logger.error(`Unable to rotate variable ${row.id} (${row.name}): ${e.message}`);
       }
     }
-    logger.info(`Rotated ${rotated} variables, ${skipped} already used the current key`);
-    process.exit(0);
+    logger.info(`Rotated ${rotated} variables, ${skipped} already used the current key, ${failed} failed`);
+    process.exit(failed > 0 ? 1 : 0);
   } catch (e) {
     logger.error(`Key rotation failed: ${e.message}`);
     process.exit(1);
