@@ -6,11 +6,12 @@ import { logger } from './logger';
 import './userActivityLogger';
 import { LagoonLogsTransport } from './lagoonLogsTransport';
 
-jest.mock('@lagoon/commons/dist/logs/lagoon-logger', () => ({ sendToLagoonLogs: jest.fn() }));
-jest.mock('../clients/sqlClient', () => ({ sqlClientPool: {} }));
+jest.mock('@lagoon/commons/dist/logs/lagoon-logger', () => ({
+  sendToLagoonLogs: jest.fn(),
+}));
 jest.mock('../util/db', () => ({
   ...jest.requireActual('../util/db'),
-  query: jest.fn(async () => [])
+  query: jest.fn(async () => []),
 }));
 jest.mock('./logger', () => ({ logger: { warn: jest.fn() } }));
 
@@ -19,26 +20,27 @@ const mockSend = sendToLagoonLogs as jest.Mock;
 
 const activity = (headers?: any) => ({
   event: 'api:addSshKey',
-  user: { access_token: { content: { sub: 'user-id', email: 'user@example.com' } } },
+  user: {
+    access_token: { content: { sub: 'user-id', email: 'user@example.com' } },
+  },
   headers,
-  payload: { resource: { id: 1, type: 'user', details: 'user@example.com' } }
+  payload: { resource: { id: 1, type: 'user', details: 'user@example.com' } },
 });
 
 const newLogger = () =>
   createLogger({
     levels: { user_action: 0 },
-    transports: [new LagoonLogsTransport({ level: 'user_action' })]
+    transports: [new LagoonLogsTransport({ level: 'user_action' })],
   }) as any;
 
 // let the logger stream and any rejected promises settle
-const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 const savedSources = () =>
   mockQuery.mock.calls.map(([, sql]) => /'(api|cli|ui)'/.exec(sql)?.[1]);
 
 describe('LagoonLogsTransport', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockQuery.mockImplementation(async () => []);
     mockSend.mockImplementation(() => undefined);
   });
@@ -49,7 +51,7 @@ describe('LagoonLogsTransport', () => {
     ['api', { 'user-agent': 'curl/8.0' }],
     ['api', { 'user-agent': '' }],
     ['api', {}],
-    ['api', undefined]
+    ['api', undefined],
   ])('saves the source as %s for headers %j', async (source, headers) => {
     newLogger().user_action('added ssh key', activity(headers));
     await settle();
@@ -61,7 +63,10 @@ describe('LagoonLogsTransport', () => {
     const activityLogger = newLogger();
     // more than the 16 messages the logger stream can buffer
     for (let i = 0; i < 40; i++) {
-      activityLogger.user_action('added ssh key', activity(i === 0 ? {} : { 'user-agent': 'curl/8.0' }));
+      activityLogger.user_action(
+        'added ssh key',
+        activity(i === 0 ? {} : { 'user-agent': 'curl/8.0' }),
+      );
     }
     await settle();
     expect(mockQuery).toHaveBeenCalledTimes(40);
@@ -74,9 +79,14 @@ describe('LagoonLogsTransport', () => {
     });
     const activityLogger = newLogger();
     activityLogger.user_action('first', activity({ 'user-agent': 'curl/8.0' }));
-    activityLogger.user_action('second', activity({ 'user-agent': 'curl/8.0' }));
+    activityLogger.user_action(
+      'second',
+      activity({ 'user-agent': 'curl/8.0' }),
+    );
     await settle();
-    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('database gone'));
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('database gone'),
+    );
     expect(mockQuery).toHaveBeenCalledTimes(2);
     expect(mockSend).toHaveBeenCalledTimes(2);
   });
@@ -87,9 +97,14 @@ describe('LagoonLogsTransport', () => {
     });
     const activityLogger = newLogger();
     activityLogger.user_action('first', activity({ 'user-agent': 'curl/8.0' }));
-    activityLogger.user_action('second', activity({ 'user-agent': 'curl/8.0' }));
+    activityLogger.user_action(
+      'second',
+      activity({ 'user-agent': 'curl/8.0' }),
+    );
     await settle();
-    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('broker gone'));
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('broker gone'),
+    );
     expect(mockQuery).toHaveBeenCalledTimes(2);
     expect(mockSend).toHaveBeenCalledTimes(2);
   });
